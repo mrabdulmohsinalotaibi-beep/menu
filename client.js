@@ -61,18 +61,33 @@ function managedMenuUrl(id,previewMode=false){return (previewMode?'/preview/':'/
 function copyValues(){for(const f of fields)el(f).value=menu[f==='restaurant'?'name':f];for(const n of ['logo','cover'])loadedStatus(n,menu[n]);}
 function read(){for(const f of fields)menu[f==='restaurant'?'name':f]=el(f).value.trim();menu.wa=num(menu.wa);}
 function preview(){draw(el('preview'),menu);}
+let editorPane='info';
+const editorTabs=[...document.querySelectorAll('[data-editor-tab]')], editorPanes=[...document.querySelectorAll('[data-editor-pane]')];
+function selectEditorPane(p){
+ if(!['info','items','preview'].includes(p))return;
+ editorPane=p;
+ for(const x of editorTabs)x.setAttribute('aria-pressed',String(x.dataset.editorTab===p));
+ for(const x of editorPanes)x.hidden=x.dataset.editorPane!==p;
+}
+editorTabs.forEach(x=>x.onclick=()=>selectEditorPane(x.dataset.editorTab));
+const normalizeItem=s=>(s||'').normalize('NFKC').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[\u064b-\u065f\u0670\u0640]/g,'').trim().toLowerCase();
 function itemRows(){
  const list=el('itemList');list.replaceChildren();el('categories').replaceChildren(...[...new Set(menu.items.map(i=>i.category))].map(c=>{const x=make('option');x.value=c;return x;}));
- for(const item of menu.items){const row=make('div',null,'listdata'),buttons=make('div',null,'controls');
+ const term=normalizeItem(el('searchMenuItems').value),matching=menu.items.filter(i=>normalizeItem(i.name+' '+i.category).includes(term));
+ el('itemMatchCount').textContent=term?nf.format(matching.length)+' من '+nf.format(menu.items.length)+' صنف':nf.format(menu.items.length)+' صنف';
+ if(term&&!matching.length)list.append(make('p','ما لقينا صنف يطابق البحث.','quiet'));
+ for(const item of matching){const row=make('div',null,'listdata'),buttons=make('div',null,'controls');
   row.append(make('strong',item.name+' · '+money(item.price)+(item.hidden?' · مخفي':'')));
-  buttons.append(btn('عدّل',()=>{photoJobs.delete('dishPhoto');editing=item.id;imageData=item.image;loadedStatus('dishPhoto',imageData);for(const [f,v] of Object.entries({product:item.name,price:item.price/100,category:item.category,qty:item.qty??'',desc:item.description}))el(f).value=v;el('dishPhoto').value='';el('addItem').textContent='احفظ تعديل الصنف';el('cancelEdit').hidden=false;el('product').focus()}),btn(item.hidden?'أظهر':'أخفِ',()=>{item.hidden=!item.hidden;changed('تغيّر ظهور الصنف في المسودة.');}),btn('احذف',()=>{removed.push(item);menu.items=menu.items.filter(x=>x.id!==item.id);if(editing===item.id)resetItem();changed('أزلت الصنف من المسودة. تقدر تتراجع الآن، وبعد الحفظ ستجده في السلة إذا كان محفوظًا من قبل.')}));row.append(buttons);list.append(row)}
- el('itemTitle').textContent=menu.items.length?'أضف صنفًا':'أضف أول صنف';el('itemsJump').textContent='تعديل الأصناف ('+nf.format(menu.items.length)+')';
+  buttons.append(btn('عدّل',()=>{el('itemForm').hidden=false;photoJobs.delete('dishPhoto');editing=item.id;imageData=item.image;loadedStatus('dishPhoto',imageData);for(const [f,v] of Object.entries({product:item.name,price:item.price/100,category:item.category,qty:item.qty??'',desc:item.description}))el(f).value=v;el('dishPhoto').value='';el('addItem').textContent='احفظ تعديل الصنف';el('cancelEdit').hidden=false;el('product').focus()}),btn(item.hidden?'أظهر':'أخفِ',()=>{item.hidden=!item.hidden;changed('تغيّر ظهور الصنف في المسودة.');}),btn('احذف',()=>{removed.push(item);menu.items=menu.items.filter(x=>x.id!==item.id);if(editing===item.id)resetItem();changed('أزلت الصنف من المسودة. تقدر تتراجع الآن، وبعد الحفظ ستجده في السلة إذا كان محفوظًا من قبل.')}));row.append(buttons);list.append(row)}
+ el('itemTitle').textContent=menu.items.length?'أضف صنفًا':'أضف أول صنف';el('itemsJump').textContent='الأصناف ('+nf.format(menu.items.length)+')';
  const undo=el('pendingRemoved');undo.replaceChildren();
  for(const i of removed){const row=make('div',null,'listdata');row.append(make('p',i.name+' · أزيل من المسودة','quiet'),btn('تراجع',()=>{if(menu.items.length>=maxItems){setNotice('editorNotice','لا توجد مساحة لصنف إضافي.',true);return}removed=removed.filter(x=>x.id!==i.id);menu.items.push(i);changed('رجع الصنف إلى المسودة.')}));undo.append(row)}
 }
 function changed(s){itemRows();preview();if(s)setNotice('editorNotice',s)}
-function resetItem(){photoJobs.delete('dishPhoto');loadedStatus('dishPhoto','');editing=null;imageData='';const cat=el('category').value;el('itemForm').reset();el('category').value=cat;el('addItem').textContent='أضف الصنف';el('cancelEdit').hidden=true}
-el('cancelEdit').onclick=resetItem;
+function resetItem(){photoJobs.delete('dishPhoto');loadedStatus('dishPhoto','');editing=null;imageData='';const cat=el('category').value;el('itemForm').reset();el('category').value=cat;el('addItem').textContent='أضف الصنف';el('cancelEdit').hidden=false}
+el('cancelEdit').onclick=()=>{resetItem();el('itemForm').hidden=true;el('openAddItem').focus();};
+el('openAddItem').onclick=()=>{el('itemForm').hidden=false;el('product').focus();};
+el('searchMenuItems').addEventListener('input',()=>itemRows());
 el('shopFields').onsubmit=e=>e.preventDefault();
 for(const f of fields){el(f).addEventListener('input',()=>{read();preview()})}
 const photoJobs=new Map(), photoLabels={logo:'الشعار',cover:'الغلاف',dishPhoto:'صورة الصنف'};
@@ -119,15 +134,16 @@ el('autoColors').onclick=()=>{if(!menu.logo){setNotice('editorNotice','ارفع 
 el('itemForm').onsubmit=e=>{e.preventDefault();if(photoJobs.has('dishPhoto'))return photoStatus('dishPhoto','انتظر حتى يجهز الصنف صورته.');const name=el('product').value.trim(),price=Math.round(Number(el('price').value)*100),qty=el('qty').value===''?null:Number(el('qty').value);if(!name||!el('price').value||!Number.isSafeInteger(price)||price<0||price>999900)return setNotice('editorNotice','اكتب اسم الصنف وسعره.',true);if(!editing&&menu.items.length>=maxItems)return setNotice('editorNotice','الحد الآن '+nf.format(maxItems)+' صنف.',true);
  const previous=menu.items.find(x=>x.id===editing), item={id:editing||crypto.randomUUID(),name,price,qty,category:el('category').value.trim()||'قائمة الطعام',description:el('desc').value.trim(),image:imageData,hidden:!!previous?.hidden};if(previous)Object.assign(previous,item);else menu.items.push(item);resetItem();changed('الصنف في المعاينة. احفظ المسودة أو انشرها لتثبيت التغيير.');el('product').focus();
 };
-function share(){const a=el('publicLink');el('share').hidden=!live||suspended;el('unpublish').hidden=!live||suspended;if(!live)return;const url=new URL('/'+menu.slug,location.origin).href;a.href=url;a.textContent=url;const qr=el('qr');qr.replaceChildren();if(typeof qrcode==='function'){try{const q=qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount(),ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','-4 -4 '+(n+8)+' '+(n+8));s.setAttribute('aria-label','رمز QR لرابط قائمة الطعام');s.setAttribute('role','img');const p=document.createElementNS(ns,'path');let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+='M'+x+' '+y+'h1v1h-1z';p.setAttribute('d',d);s.append(p);qr.append(s)}catch{}}}
+function share(){el('editorState').textContent=live?(suspended?'القائمة موقوفة':'القائمة منشورة'):'القائمة مسودة';const a=el('publicLink');el('share').hidden=!live||suspended;el('unpublish').hidden=!live||suspended;if(!live)return;const url=new URL('/'+menu.slug,location.origin).href;a.href=url;a.textContent=url;const qr=el('qr');qr.replaceChildren();if(typeof qrcode==='function'){try{const q=qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount(),ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','-4 -4 '+(n+8)+' '+(n+8));s.setAttribute('aria-label','رمز QR لرابط قائمة الطعام');s.setAttribute('role','img');const p=document.createElementNS(ns,'path');let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+='M'+x+' '+y+'h1v1h-1z';p.setAttribute('d',d);s.append(p);qr.append(s)}catch{}}}
 el('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(el('publicLink').href);setNotice('editorNotice','نسخت رابط قائمة الطعام.')}catch{setNotice('editorNotice','اضغط الرابط مطولًا لنسخه.')}};
 const saveButtons=['saveShop','publish','unpublish'];
 async function save(action){if(action!=='unpublish'&&photoJobs.size)return setNotice('editorNotice','انتظر حتى تنتهي معالجة الصور.',true);read();if(!menu.slug&&!live){menu.slug='menu-'+crypto.randomUUID().slice(0,8);el('slug').value=menu.slug}
  if(action==='unpublish'&&!confirm('توقف إتاحة رابط قائمة الطعام للزبائن الآن؟'))return;
  for(const id of saveButtons)el(id).disabled=true;
  try{const payload=manage?{action,menu,...(manage==='new'?{owner:el('editingOwner').value.trim()}:{id:manage})}:{action,menu};
- if(manage==='new'&&!el('editingOwner').reportValidity())return;
+ if(manage==='new'&&!el('editingOwner').checkValidity()){selectEditorPane('info');el('editingOwner').reportValidity();return;}
  const d=await api(manage?'admin/shop':'shop',payload);
+ if(action==='publish')selectEditorPane('preview');
  if(manage==='new'&&d.id){manage=d.id;history.replaceState(null,'','/studio?manage='+encodeURIComponent(manage));el('ownerField').hidden=true;el('editingOwner').required=false;el('adminEditingLabel').textContent='تعديل متجر بالنيابة عن '+payload.owner;}
  menu=d.menu;live=d.live;suspended=d.suspended;removed=[];if(!manage){myShop=d.id;el('trashOwnStore').hidden=!myShop;}copyValues();changed(action==='publish'?(suspended?'حُفظت القائمة، لكنها مخفية ما دام المتجر موقوفًا.':'تم نشر قائمة الطعام. شارك الرابط أو رمز QR.'):action==='unpublish'?'توقف النشر. المسودة محفوظة.':'حفظت المسودة. لم تتغير صفحة الزبائن.');share()}
  catch(e){setNotice('editorNotice',e.message,true)}finally{for(const id of saveButtons)el(id).disabled=suspended&&!manage}
@@ -171,13 +187,13 @@ async function studio(){
        el('editorTitle').textContent='تعديل قائمة طعام '+x.menu.name;
        el('editorDraftLabel').hidden=false;
        el('editorDraftLabel').textContent=x.live?'أنت تعدّل مسودة مستقلة عن النسخة المنشورة.':'القائمة مسودة خاصة. تقدر تعدّلها بدون نشر.';
-       el('editorJump').hidden=false;
+
      }catch(e){el('authForm').hidden=true;el('editor').hidden=true;el('manageLoadMessage').textContent='تعذّر فتح قائمة المتجر. '+e.message;el('manageLoadError').hidden=false;return}
    }
  }
  maxItems=d.itemLimit||18;menu=d.menu||blank();live=d.live;suspended=d.suspended;myShop=d.shopId||'';storeTrashed=!manage&&d.storeTrashed;copyValues();changed();share();el('authForm').hidden=true;el('editor').hidden=false;el('adminLink').hidden=!d.admin;el('adminLink').className='mini';
  el('openMyBin').hidden=!!manage;el('trashOwnStore').hidden=!!manage||!myShop||storeTrashed;el('trashOwnAccount').hidden=!!manage||d.role==='owner';
- el('shopWorkspace').hidden=!!storeTrashed;
+ el('shopWorkspace').hidden=!!storeTrashed;document.body.classList.toggle('has-menu-editor',!storeTrashed);selectEditorPane(editorPane);
  if(storeTrashed){el('myBin').hidden=false;loadBin(false);setNotice('myBinStatus','متجرك في سلة المحذوفات. استرجعه للرجوع إلى لوحة التعديل.');}
 
  for(const id of saveButtons)el(id).disabled=suspended&&!manage;
