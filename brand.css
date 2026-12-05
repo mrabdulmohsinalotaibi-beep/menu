@@ -130,3 +130,8 @@ body.platform-landing{background:#f8f6fc}
 #adminPage .admin-more summary{cursor:pointer;min-height:38px;padding:4px 0;font-weight:700}
 #adminPage .admin-danger{color:#842149;border-color:#cb8da4}
 @media(max-width:680px){#adminPage .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#adminPage #adminTabs{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}#adminPage .admin-filter{grid-template-columns:1fr}#adminPage .admin-store-actions>a{flex:1 1 max-content}}
+#confirmOrderPane .confirm-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(75px,112px) auto;align-items:end;gap:9px;margin-block:14px}
+#confirmOrderPane .confirm-fields button,#confirmOrderPane .actions a,#confirmOrderPane .actions button{min-height:44px}
+#confirmOrderPane .confirm-download{display:inline-flex;align-items:center;text-decoration:none}
+#confirmOrderPane .listdata{border-bottom:1px solid #e8dcf0;padding:8px 0}
+@media(max-width:570px){#confirmOrderPane .confirm-fields{grid-template-columns:minmax(0,1fr) 74px}#confirmOrderPane .confirm-fields button{grid-column:1/-1}#confirmOrderPane .fields{grid-template-columns:1fr}}

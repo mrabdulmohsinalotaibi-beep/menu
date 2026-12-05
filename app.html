@@ -25,6 +25,7 @@
 <button type="button" aria-pressed="true" aria-controls="editorInfo" data-editor-tab="info">بيانات المتجر</button>
 <button type="button" aria-pressed="false" aria-controls="editorItems" data-editor-tab="items" id="itemsJump">الأصناف</button>
 <button type="button" aria-pressed="false" aria-controls="shopPreview" data-editor-tab="preview">المعاينة</button>
+<button type="button" aria-pressed="false" aria-controls="confirmOrderPane" data-editor-tab="confirm">تأكيد طلب PDF</button>
 </div>
 <div class="editor-save" id="editorSaveBar">
 <div class="editor-save-main"><span id="editorState">مسودة</span><div class="actions"><button type="button" class="mini" id="saveShop">احفظ كمسودة</button><button type="button" class="btn" id="publish">انشر قائمة الطعام</button><button type="button" class="mini" id="unpublish" hidden>أوقف النشر</button></div></div>
@@ -43,7 +44,18 @@
 <div class="formline"><label for="desc">وصف الصنف</label><input id="desc" maxlength="120"></div><div class="formline"><label for="dishPhoto">صورة الصنف</label><input id="dishPhoto" type="file" accept="image/*" aria-describedby="dishPhotoStatus"><p class="help" id="dishPhotoStatus" role="status"></p><button type="button" class="mini" id="removeDish">إزالة صورة الصنف</button></div>
 <div class="actions space"><button class="btn dark" id="addItem">أضف الصنف</button><button type="button" class="mini" id="cancelEdit">أغلق النموذج</button></div></form>
 <p class="quiet" id="itemMatchCount" role="status"></p><div id="itemList"></div><div id="pendingRemoved"></div></section>
-<section id="shopPreview" data-editor-pane="preview" aria-label="معاينة العميل" hidden><span class="tag shape-label">معاينة القائمة قبل النشر</span><div id="preview"></div><div class="well result" id="share" hidden><p>رابط قائمة الطعام المنشورة</p><a id="publicLink"></a><div class="qrbox" id="qr"></div><button class="mini" type="button" id="copyLink">انسخ الرابط</button></div></section></div>
+<section id="shopPreview" data-editor-pane="preview" aria-label="معاينة العميل" hidden><span class="tag shape-label">معاينة القائمة قبل النشر</span><div id="preview"></div><div class="well result" id="share" hidden><p>رابط قائمة الطعام المنشورة</p><a id="publicLink"></a><div class="qrbox" id="qr"></div><button class="mini" type="button" id="copyLink">انسخ الرابط</button></div></section>
+<section id="confirmOrderPane" class="panel" data-editor-pane="confirm" hidden aria-labelledby="confirmHeading">
+ <h3 id="confirmHeading">تأكيد طلب العميل</h3><p class="quiet">اختر الأصناف التي وافقت عليها. الملف يُنشأ على جهازك ولا يسجل دفعة أو يرسل شيئًا تلقائيًا.</p>
+ <form class="confirm-fields" id="confirmLineForm"><div><label for="confirmProduct">الصنف</label><select id="confirmProduct" required></select></div><div><label for="confirmQty">الكمية</label><input id="confirmQty" type="number" min="1" max="99" step="1" value="1" required inputmode="numeric"></div><button class="mini" type="submit">أضف للطلب</button></form>
+ <div id="confirmLines"></div>
+ <form id="confirmForm"><div class="fields"><div><label for="confirmBuyer">اسم العميل (اختياري)</label><input id="confirmBuyer" maxlength="45" autocomplete="off"></div><div><label for="confirmMode">طريقة التسليم</label><select id="confirmMode"><option>استلام من الفرع</option><option>توصيل</option></select></div></div>
+ <div id="confirmFeeField" hidden><label for="confirmFee">رسوم التوصيل بالريال</label><input id="confirmFee" type="number" min="0" max="10000" step=".01" value="0" inputmode="decimal"></div>
+ <p class="well" id="confirmTotal">الإجمالي: ٠ ر.س</p>
+ <div class="actions"><button type="submit" class="btn dark" id="confirmApprove">اعتمد وجهّز PDF</button><a class="mini confirm-download" id="confirmDownload" hidden>نزّل PDF</a><button type="button" class="mini" id="confirmShare" hidden>شارك PDF عبر واتساب</button></div>
+ <p class="msg" id="confirmStatus" role="status"></p>
+ </form>
+</section></div>
 </section></div>
 <section id="privatePreview" class="page"><div class="publicwrap"><div class="independent-top"><span>معاينة خاصة · لا يتم إرسال الطلبات</span><a id="previewEdit">الرجوع للتعديل</a></div><div id="draftCustomerMenu"></div></div></section><section id="publicPage" class="page"><div class="publicwrap" id="publishedMenu"></div></section>
 <section id="adminPage" class="page panel">
