@@ -15,12 +15,12 @@ function image(s){return typeof s==='string'&&s.length<=70000&&/^data:image\/(?:
 function color(s,f){return typeof s==='string'&&/^#[a-f\d]{6}$/i.test(s)?s:f}
 function sanitize(d) {
   const raw=Array.isArray(d.items)?d.items:[];
-  if(raw.length>18)fail('الحد الآن ١٨ صنف لكل منيو.');
+  if(raw.length>18)fail('الحد الآن ١٨ صنف لكل قائمة طعام.');
   const sl=clean(d.slug,45).toLowerCase(), name=clean(d.name,65), wa=phone(d.wa);
   if(!name||!keyRE.test(sl)||sl.length<3||fixed.has(sl))fail('اكتب اسم المطعم ورابطًا من حروف إنجليزية أو أرقام، مثل alreef.');
   if(wa&&!numberRE.test(wa))fail('اكتب رقم واتساب جوال سعودي صحيح، مثل 05XXXXXXXX.');
   const ids=new Set();
-  const items=raw.map(x=>{const n=clean(x.name,65),id=clean(x.id,50);if(!n||!id||ids.has(id)||!keyRE.test(id)||!Number.isSafeInteger(x.price)||x.price<0||x.price>999900)fail('راجع اسم وسعر كل صنف.');ids.add(id);return {id,name:n,price:x.price,category:clean(x.category,30)||'المنيو',description:clean(x.description,120),qty:x.qty===null?null:(Number.isSafeInteger(x.qty)&&x.qty>=0?Math.min(x.qty,999):null),hidden:x.hidden===true,image:image(x.image)}});
+  const items=raw.map(x=>{const n=clean(x.name,65),id=clean(x.id,50);if(!n||!id||ids.has(id)||!keyRE.test(id)||!Number.isSafeInteger(x.price)||x.price<0||x.price>999900)fail('راجع اسم وسعر كل صنف.');ids.add(id);return {id,name:n,price:x.price,category:clean(x.category,30)||'قائمة الطعام',description:clean(x.description,120),qty:x.qty===null?null:(Number.isSafeInteger(x.qty)&&x.qty>=0?Math.min(x.qty,999):null),hidden:x.hidden===true,image:image(x.image)}});
   return {name,slug:sl,wa,summary:clean(d.summary,130),hours:clean(d.hours,100),theme:['meals','cafe','compact'].includes(d.theme)?d.theme:'meals',primary:color(d.primary,'#392871'),accent:color(d.accent,'#fa93cb'),logo:image(d.logo),cover:image(d.cover),items};
 }
 async function data(r,max=1200000){if(!r.headers.get('content-type')?.startsWith('application/json'))fail('صيغة الطلب غير مدعومة.',415);const reader=r.body?.getReader();let n=0,b='';if(!reader)fail('لا توجد بيانات.');const dec=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();fail('الصور كبيرة. اختر صورًا أصغر.',413)}b+=dec.decode(value,{stream:true})}try{const o=JSON.parse(b+dec.decode());if(!o||Array.isArray(o)||typeof o!=='object')throw 0;return o;}catch{fail('تعذّر قراءة الطلب.')}}
@@ -37,9 +37,9 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
  if(r.method==='POST'&&r.headers.get('origin')!==u.origin)fail('افتح منيو الذات مباشرة وحاول مرة ثانية.',403);
  if(r.method==='GET'&&p==='/api/status')return J({emailConfigured:ready(e)});
  if(r.method==='GET'&&p.startsWith('/api/menu/')){
-  const slug=p.split('/')[3];if(!keyRE.test(slug??'')||p.split('/').length!==4)fail('المنيو غير متاح.',404);
+  const slug=p.split('/')[3];if(!keyRE.test(slug??'')||p.split('/').length!==4)fail('قائمة الطعام غير متاحة.',404);
   const x=await stmt(e,'SELECT live FROM shops WHERE slug=? AND suspended=0 AND live IS NOT NULL',slug).first();
-  if(!x)fail('المنيو غير متاح.',404);
+  if(!x)fail('قائمة الطعام غير متاحة.',404);
   const menu=JSON.parse(x.live);menu.items=menu.items.filter(i=>!i.hidden);return J({menu});
  }
  if(r.method==='POST'&&p.startsWith('/api/auth/')&&p!=='/api/auth/logout'){
@@ -73,7 +73,7 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
    if(mode==='publish'&&(!m.wa||!m.items.some(i=>!i.hidden)))fail('قبل النشر، أضف رقم واتساب وصنفًا واحدًا ظاهرًا.');
    const current=await stmt(e,'SELECT id,slug,live,suspended FROM shops WHERE owner=?',s.email).first();
    if(current?.suspended)fail('المتجر موقوف. تواصل مع إدارة المنصة.',403);
-   if(current?.live&&current.slug!==m.slug)fail('ألغِ النشر أولًا إذا تحتاج تغيير رابط المنيو.');
+   if(current?.live&&current.slug!==m.slug)fail('ألغِ النشر أولًا إذا تحتاج تغيير رابط قائمة الطعام.');
    const used=await stmt(e,'SELECT id FROM shops WHERE slug=?',m.slug).first();
    if(used?.id&&used.id!==current?.id)fail('هذا الرابط مستخدم. اختر اسم رابط آخر.',409);
    const serialized=JSON.stringify(m);if(enc.encode(serialized).length>1000000)fail('الصور كبيرة. خفّف حجم بعض الصور.');

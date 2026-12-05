@@ -18,7 +18,10 @@ for(const [path,asset,type] of [['/brand/menu.png','BRAND_LOGO','image/png'],['/
  assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
 }
 const home=await worker.fetch(new Request('https://menu.athat.app/'),env,ctx);
-assert.match(await home.text(),/<img src="\/brand\/menu.png"/);
+const html=await home.text();
+for(const label of ['أنشئ قائمة الطعام','ابدأ إعداد قائمة الطعام ببريدك','انشر قائمة الطعام','منيو الذات'])assert.ok(html.includes(label),label);
+assert.ok(!html.includes('منيوك'));
+assert.match(html,/<img src="\/brand\/menu.png"/);
 assert.match(home.headers.get('content-security-policy'),/font-src 'self'/);
 assert.equal((await req('/api/status'))[1].emailConfigured,true);
 broken=true;assert.equal((await req('/api/auth/request',{email:'one@test.invalid'}))[0],503);assert.equal(sqlite.prepare('SELECT count(*) c FROM otp').get().c,0);assert.equal(sqlite.prepare('SELECT count(*) c FROM sessions').get().c,0);broken=false;
