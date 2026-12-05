@@ -135,3 +135,26 @@ body.platform-landing{background:#f8f6fc}
 #confirmOrderPane .confirm-download{display:inline-flex;align-items:center;text-decoration:none}
 #confirmOrderPane .listdata{border-bottom:1px solid #e8dcf0;padding:8px 0}
 @media(max-width:570px){#confirmOrderPane .confirm-fields{grid-template-columns:minmax(0,1fr) 74px}#confirmOrderPane .confirm-fields button{grid-column:1/-1}#confirmOrderPane .fields{grid-template-columns:1fr}}
+
+/* Pickup menu and merchant reply controls. */
+.customer-menu .banner{padding-block:clamp(20px,5vw,46px)}
+.pickup-pill{display:inline-flex;border:1px solid currentColor;border-radius:99px;padding:2px 11px;font-weight:800;font-size:.82rem;margin-block-end:9px}
+.customer-menu .menuitems h3{border-inline-start:4px solid var(--primary);padding-inline-start:10px}
+.customer-menu .dish-copy{min-width:0}
+.customer-menu .dish-text-only{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.customer-menu .dish-text-only .dish-actions{grid-column:auto;flex-direction:column;align-items:flex-end;white-space:nowrap;min-width:0;gap:4px}
+.customer-menu .dish h4{font-size:1rem;line-height:1.55}
+.customer-menu .dish .ctaDish{border-color:transparent}
+.customer-menu .dish .price{white-space:nowrap}
+.customer-menu .cartstrip{position:sticky;bottom:0;z-index:1;margin-top:0}
+.decision-head{border-inline-start:4px solid #6545a7;padding-inline-start:12px;margin-bottom:14px}
+.decision-head>span{font-size:.82rem;font-weight:800;color:#5a398e}
+.decision-head h3{margin:2px 0;font-size:1.35rem}
+.decision-head p{margin:3px 0}
+.decision-contact{padding:12px;background:#f5f0fb;border:1px solid #e5d9f2;border-radius:12px;margin-block:12px}
+#confirmOrderPane .decision-accepted{display:inline-flex;margin-block:10px;background:#155946;color:white;text-decoration:none;min-height:44px;align-items:center}
+.decision-decline{margin-top:14px;padding:9px 12px;border:1px solid #edcbcd;border-radius:12px;background:#fff7f7}
+.decision-decline summary{cursor:pointer;color:#8b2635;font-weight:800;min-height:40px;align-content:center}
+.decision-decline button{margin-top:8px;min-height:44px}
+.decision-decline .msg:empty{display:none}
+@media(max-width:600px){.customer-menu .dish-text-only .ctaDish{font-size:.84rem;padding-inline:8px}.customer-menu .dish{padding:8px 10px}.customer-menu .banner h1{font-size:clamp(1.4rem,5.8vw,2rem)}}

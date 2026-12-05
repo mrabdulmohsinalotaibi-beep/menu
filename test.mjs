@@ -33,6 +33,24 @@ const pickupSample=pickupText('مطعم الاختبار',[{id:'a',name:'شاو�
 assert.match(pickupSample,/\*طلب استلام من المطعم\*/);
 assert.match(pickupSample,/\*الإجمالي: 79\*/);
 assert.doesNotMatch(pickupSample,/توصيل/);
+assert.ok(html.includes('customer-menu')&&html.includes('رفض الطلب'));
+const decisions=runInNewContext(pickupClient.slice(pickupClient.indexOf('function customerWhatsAppNumber'),pickupClient.indexOf('function pickupOrderText'))+';({customerWhatsAppNumber,orderDecisionText,waDraft})',{URL,Intl,confirmationMoney:c=>String(c/100)});
+assert.equal(decisions.customerWhatsAppNumber('٠٥ ١٢٣٤ ٥٦٧٨'),'966512345678');
+assert.equal(decisions.customerWhatsAppNumber('00966 51 234 5678'),'966512345678');
+assert.equal(decisions.customerWhatsAppNumber('https://invalid.test'),'');
+const accepted=decisions.orderDecisionText({accepted:true,store:'مطعم الاختبار',ref:'MN-TEST',pickupAt:Date.parse('2026-12-05T22:30:00Z'),total:7900});
+assert.match(accepted,/تم قبول طلب الاستلام/);
+assert.match(accepted,/MN-TEST/);
+assert.match(accepted,/١:٣٠/);
+const rejected=decisions.orderDecisionText({accepted:false,store:'مطعم الاختبار',reason:'الصنف غير متاح'});
+assert.match(rejected,/لم يتم قبول طلب الاستلام/);
+assert.match(rejected,/الصنف غير متاح/);
+assert.doesNotMatch(rejected,/الإجمالي|رقم التأكيد/);
+const draft=new URL(decisions.waDraft('966512345678',rejected));
+assert.equal(draft.hostname,'wa.me');
+assert.equal(draft.pathname,'/966512345678');
+assert.equal(draft.searchParams.get('text'),rejected);
+
 const pdfSource=readFileSync('confirm-pdf.js','utf8');
 const printed=[];
 const canvas={getContext:()=>({fillRect(){},fillText(s){printed.push(s)}}),toDataURL:()=> 'data:image/jpeg;base64,/9j/2Q=='};

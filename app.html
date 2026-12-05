@@ -46,14 +46,17 @@
 <p class="quiet" id="itemMatchCount" role="status"></p><div id="itemList"></div><div id="pendingRemoved"></div></section>
 <section id="shopPreview" data-editor-pane="preview" aria-label="معاينة العميل" hidden><span class="tag shape-label">معاينة القائمة قبل النشر</span><div id="preview"></div><div class="well result" id="share" hidden><p>رابط قائمة الطعام المنشورة</p><a id="publicLink"></a><div class="qrbox" id="qr"></div><button class="mini" type="button" id="copyLink">انسخ الرابط</button></div></section>
 <section id="confirmOrderPane" class="panel" data-editor-pane="confirm" hidden aria-labelledby="confirmHeading">
- <h3 id="confirmHeading">تأكيد طلب استلام</h3><p class="quiet">اختر الأصناف التي وافقت عليها. الملف يُنشأ على جهازك ولا يسجل دفعة أو يرسل شيئًا تلقائيًا.</p><p class="well"><strong>الاستلام من المطعم فقط</strong></p>
+ <header class="decision-head"><span>طلبات الاستلام</span><h3 id="confirmHeading">الرد على طلب العميل</h3><p class="quiet">اعتمد الطلب أو اعتذر عن عدم قبوله، ثم أرسل الرد من تطبيق واتساب.</p></header>
+ <div class="decision-contact"><label for="confirmPhone">رقم واتساب العميل</label><input id="confirmPhone" type="tel" inputmode="tel" maxlength="25" autocomplete="off" dir="ltr" placeholder="05XXXXXXXX"><small class="quiet">يُستخدم لفتح المحادثة فقط. الملف يمكن تجهيزه بدون إدخال رقم.</small></div>
  <form class="confirm-fields" id="confirmLineForm"><div><label for="confirmProduct">الصنف</label><select id="confirmProduct" required></select></div><div><label for="confirmQty">الكمية</label><input id="confirmQty" type="number" min="1" max="99" step="1" value="1" required inputmode="numeric"></div><button class="mini" type="submit">أضف للطلب</button></form>
  <div id="confirmLines"></div>
  <form id="confirmForm"><div class="fields"><div><label for="confirmBuyer">اسم العميل (اختياري)</label><input id="confirmBuyer" maxlength="45" autocomplete="off"></div><div><label for="confirmPickupTime">موعد الاستلام (اختياري)</label><input id="confirmPickupTime" type="datetime-local" dir="ltr" aria-describedby="pickupTimeNote"><small id="pickupTimeNote" class="quiet">بتوقيت السعودية. اتركه فارغًا إذا لم تحدد الموعد.</small></div></div>
  <p class="well" id="confirmTotal">الإجمالي: ٠ ر.س</p>
- <div class="actions"><button type="submit" class="btn dark" id="confirmApprove">اعتمد وجهّز PDF</button><a class="mini confirm-download" id="confirmDownload" hidden>نزّل PDF</a><button type="button" class="mini" id="confirmShare" hidden>مشاركة PDF إلى واتساب العادي</button></div>
+ <div class="actions"><button type="submit" class="btn dark" id="confirmApprove">اقبل الطلب وجهّز PDF</button><a class="mini confirm-download" id="confirmDownload" hidden>نزّل PDF</a><button type="button" class="mini" id="confirmShare" hidden>مشاركة PDF إلى واتساب العادي</button></div>
+ <a class="btn decision-accepted" id="confirmReply" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>افتح واتساب برسالة القبول</a>
  <p class="msg" id="confirmStatus" role="status"></p>
  </form>
+ <details class="decision-decline"><summary>رفض الطلب</summary><label for="confirmReason">سبب الرفض (اختياري)</label><input id="confirmReason" maxlength="120" placeholder="مثال: الصنف غير متاح اليوم"><button type="button" class="mini" id="rejectReply">افتح واتساب برسالة الرفض</button><p class="msg" id="rejectStatus" role="status"></p></details>
 </section></div>
 </section></div>
 <section id="privatePreview" class="page"><div class="publicwrap"><div class="independent-top"><span>معاينة خاصة · لا يتم إرسال الطلبات</span><a id="previewEdit">الرجوع للتعديل</a></div><div id="draftCustomerMenu"></div></div></section><section id="publicPage" class="page"><div class="publicwrap" id="publishedMenu"></div></section>
