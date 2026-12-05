@@ -237,3 +237,20 @@ body.store-page{background:#f7f7f5;color:#201e1c;--ink:#201e1c;--muted:#5f5a54;-
 .saddah-job p{margin:4px 0}
 #saddahRefresh{min-height:42px;margin-block:7px}
 @media(max-width:760px){.saddah-shortcut form{grid-template-columns:minmax(0,1fr)}}
+
+.pickup-share{margin-block:12px}
+.pickup-share .actions{margin-block:8px}
+.pickup-share a{display:inline-flex;align-items:center;text-decoration:none}
+.pickup-history{margin-block:16px;border-top:1px solid #e4d9f0;padding-top:12px}
+.pickup-history h4{margin:0 0 8px}
+.pickup-history bdi{direction:ltr;overflow-wrap:anywhere}
+.pickup-response{width:min(580px,100%);margin:12px auto;padding:clamp(13px,4vw,28px);border-color:#e1ded9}
+.pickup-response header{border-bottom:1px solid #e1ded9;margin-bottom:12px;padding-bottom:8px}
+.pickup-response h1{font-size:clamp(1.25rem,5vw,1.85rem);margin:5px 0;line-height:1.4;overflow-wrap:anywhere}
+.pickup-response-tag{font-size:.83rem;font-weight:700;color:#504332}
+.pickup-response ul{margin:0;padding:0;list-style:none}
+.pickup-response li span{white-space:nowrap}
+.pickup-response-total{font-weight:800;font-size:1.1rem}
+.pickup-response .pickup-cancel{border-color:#bd7c83;color:#902a35;min-height:44px}
+.pickup-response>#pickupResponseStatus{font-weight:700;line-height:1.55}
+#editor:has(#confirmOrderPane:not([hidden])) .editor-save{display:none}

@@ -60,6 +60,7 @@ async function initialStoreDraft(e,now){
 }
 async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000);
  if(r.method==='POST'&&r.headers.get('origin')!==u.origin)fail('افتح منيو الذات مباشرة وحاول مرة ثانية.',403);
+ if(p.startsWith('/api/pickup-response/'))return publicPickupReply(r,e,p.slice('/api/pickup-response/'.length),now);
  if(r.method==='GET'&&p==='/api/status'){const seeded=await initialStoreDraft(e,now);return J({emailConfigured:ready(e),registrationOpen:ready(e)&&authMode(e)==='public',...(seeded===null?{}:{initialDataReady:seeded})});}
  if(r.method==='GET'&&p.startsWith('/api/menu/')){
   const slug=p.split('/')[3];if(!keyRE.test(slug??'')||p.split('/').length!==4)fail('قائمة الطعام غير متاحة.',404);
@@ -99,7 +100,8 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
  if(await binCheck(e,'account',s.email))fail('حسابك في سلة المحذوفات. تواصل مع الإدارة لاستعادته.',403);
  const role=await effectiveRole(e,s.email);
  const admin=['owner','full','operator','reader'].includes(role),write=hasStoreAccess(role),full=elevated(role);
- if(p==='/api/admin/saddah')return saddahInbox(r,e,role,now);
+ if(p==='/api/admin/saddah')return saddahInbox(r,e,role,now*1000);
+ if(p==='/api/shop/pickup-replies')return merchantPickupReplies(r,e,u,s,role,now);
  if(p==='/api/trash')return recycle(r,e,u,s,role,now);
  if(p==='/api/auth/logout'&&r.method==='POST'){await stmt(e,'DELETE FROM sessions WHERE token=?',s.hash).run();return J({ok:true},200,{'set-cookie':cookie('',0)})}
  if(p==='/api/me'&&r.method==='GET'){const x=await stmt(e,'SELECT draft,live IS NOT NULL AS live,suspended,id,NOT ('+activeShopClause+') AS trashed FROM shops WHERE owner=?',s.email).first();return J({email:s.email,admin,role,menu:x&&!x.trashed?JSON.parse(x.draft):null,live:!!x?.live&&!x?.trashed,suspended:!!x?.suspended,shopId:x?.id??null,itemLimit:itemLimit(s.email,x?.id),storeTrashed:!!x?.trashed})}
@@ -240,7 +242,7 @@ const STORE_PAGE=PAGE.replace('<body>','<body class="store-page">')
  .replace('<meta name="theme-color" content="#151d44">','<meta name="theme-color" content="#ffffff">')
  .replace('<title>منيو الذات | قائمة طعام مطعمك على الجوال</title>','<title>قائمة الطعام</title>')
  .replace('<link rel="icon" type="image/png" href="/brand/menu.png">','');
-export default {scheduled(_event,e,ctx){ctx.waitUntil(saddahApply(e));},async fetch(r,e,ctx){const u=new URL(r.url);
+export default {scheduled(event,e,ctx){ctx.waitUntil(saddahApply(e));const at=event.scheduledTime;if(at&&new Date(at).getUTCMinutes()===0&&new Date(at).getUTCHours()===2)ctx.waitUntil(cleanupPickupReplies(e,at));},async fetch(r,e,ctx){const u=new URL(r.url);
  try{if(!e.DB&&e.STORE)e={...e,DB:bindStorage(e)};if(u.pathname.startsWith('/api/')){if(!['GET','POST'].includes(r.method))fail('الطريقة غير متاحة.',405);return await api(r,e,ctx,u)}
  if(r.method!=='GET'&&r.method!=='HEAD')return new Response(null,{status:405});
  if(u.pathname==='/brand/menu.png'||u.pathname==='/brand/cairo.woff2'){
@@ -249,7 +251,8 @@ export default {scheduled(_event,e,ctx){ctx.waitUntil(saddahApply(e));},async fe
   return new Response(r.method==='HEAD'?null:b,{headers:{'content-type':logo?'image/png':'font/woff2','cache-control':'public,max-age=86400','x-content-type-options':'nosniff'}});
  }
  if(u.pathname==='/robots.txt')return new Response('User-agent: *\nDisallow: /studio\nDisallow: /admin\nDisallow: /api/\n',{headers:{'content-type':'text/plain'}});
+ const responseView=/^\/r\/[a-f0-9]{40}\/?$/.test(u.pathname);
  const privateView=/^\/preview\/[a-z0-9-]{3,50}\/?$/.test(u.pathname);
- if(privateView||u.pathname==='/'||u.pathname==='/studio'||u.pathname==='/admin'||/^\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(u.pathname))return new Response(r.method==='HEAD'?null:(privateView||!['/','/studio','/admin'].includes(u.pathname)?STORE_PAGE:PAGE),{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'no-referrer',...(privateView?{'x-robots-tag':'noindex, nofollow'}:{}),'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+ if(responseView||privateView||u.pathname==='/'||u.pathname==='/studio'||u.pathname==='/admin'||/^\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(u.pathname))return new Response(r.method==='HEAD'?null:(responseView||privateView||!['/','/studio','/admin'].includes(u.pathname)?STORE_PAGE:PAGE),{headers:{'content-type':'text/html;charset=utf-8','cache-control':responseView?'no-store':'no-cache','x-content-type-options':'nosniff','referrer-policy':'no-referrer',...(responseView||privateView?{'x-robots-tag':'noindex, nofollow'}:{}),'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
  return new Response('Not found',{status:404});
  }catch(err){return J({error:err?.status?err.error:'صار خطأ مؤقت. حاول مرة ثانية.'},err?.status??500)} }};

@@ -18,3 +18,6 @@ CREATE INDEX IF NOT EXISTS recycle_by_shop ON recycle_bin(shop_id,kind);
 CREATE TABLE IF NOT EXISTS managed_imports (slug TEXT PRIMARY KEY, shop_id TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS saddah_intake_lock (slot INTEGER PRIMARY KEY CHECK(slot=1), job TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS pickup_replies (token_hash TEXT PRIMARY KEY, shop_id TEXT NOT NULL, ref TEXT NOT NULL, snapshot TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('pending','confirmed','cancelled')), replied INTEGER);
+CREATE INDEX IF NOT EXISTS pickup_replies_for_shop ON pickup_replies(shop_id,created);
+CREATE INDEX IF NOT EXISTS pickup_replies_expiry ON pickup_replies(created);
