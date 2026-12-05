@@ -382,32 +382,38 @@ async function studio(){
 function logOut(notice){return async()=>{try{await api('auth/logout',{});location.href='/'}catch(e){setNotice(notice,e.message,true)}}}
 el('logout').onclick=logOut('editorNotice');el('adminLogout').onclick=logOut('adminStatus');
 const roleName={owner:'مالك المنصة',full:'مدير مفوّض بصلاحيات كاملة',operator:'مدير متاجر',reader:'اطلاع فقط'};
-const readableEvent={store_handoff:'سلّم متجرًا للتاجر',store_import:'استورد متجرًا كمسودة',store_create:'أنشأ متجرًا',store_save:'عدّل المسودة',store_publish:'نشر قائمة الطعام',store_unpublish:'أوقف نشر قائمة الطعام',store_suspend:'أوقف المتجر',store_resume:'أعاد تفعيل المتجر',staff_operator:'منح صلاحية مدير متاجر',staff_reader:'منح صلاحية الاطلاع',staff_remove:'نقل صلاحية إدارية إلى السلة',staff_full:'فوّض مديرًا بصلاحيات كاملة',trash_store:'نقل متجرًا إلى السلة',trash_account:'نقل حسابًا إلى السلة',restore_store:'استرجع متجرًا',restore_account:'استرجع حسابًا',restore_product:'استرجع صنفًا',restore_staff:'استرجع صلاحية إدارية'};
+const readableEvent={store_saddah_draft:'جهّز سدّاح مسودة متجر',store_handoff:'سلّم متجرًا للتاجر',store_import:'استورد متجرًا كمسودة',store_create:'أنشأ متجرًا',store_save:'عدّل المسودة',store_publish:'نشر قائمة الطعام',store_unpublish:'أوقف نشر قائمة الطعام',store_suspend:'أوقف المتجر',store_resume:'أعاد تفعيل المتجر',staff_operator:'منح صلاحية مدير متاجر',staff_reader:'منح صلاحية الاطلاع',staff_remove:'نقل صلاحية إدارية إلى السلة',staff_full:'فوّض مديرًا بصلاحيات كاملة',trash_store:'نقل متجرًا إلى السلة',trash_account:'نقل حسابًا إلى السلة',restore_store:'استرجع متجرًا',restore_account:'استرجع حسابًا',restore_product:'استرجع صنفًا',restore_staff:'استرجع صلاحية إدارية'};
 let adminRole='',platformOwnerEmail='',activePane='stores',storeQuery='',statusQuery='',accountQuery='',requestSeq=0;
-function saddahStoreBrief(input){
- const raw=input.trim();
- if(!raw||raw.length>2048||!/^https:\/\//i.test(raw)||/[\s\u0000-\u001f]/.test(raw))return '';
- let source;
- try{source=new URL(raw);}catch{return '';}
- if(source.protocol!=='https:'||!source.hostname.includes('.')||source.username||source.password)return '';
- return 'يا سدّاح، جهّز لي مسودة متجر على منيو الذات من هذا الرابط العام:\n'+source.href+'\n\nرتّب الأقسام والأصناف والأسعار المؤكدة، ونبّهني لأي شيء ناقص. لا تنشر المتجر أو تتواصل مع المطعم قبل موافقتي.';
+async function refreshSaddah(){
+ if(adminRole!=='owner')return;
+ const target=el('saddahJobs');
+ try{
+  const d=await api('admin/saddah');target.replaceChildren();
+  for(const job of d.jobs){
+   const row=make('article',null,'saddah-job'),state=({pending:'بانتظار التجهيز',needs_info:'ناقصه معلومة',draft:'المسودة جاهزة'})[job.status]||'';
+   row.append(make('strong',state),make('p',job.source,'quiet'));
+   if(job.report)row.append(make('p',job.report));
+   if(job.status==='draft'&&/^managed-saddah-[a-f0-9]{30}$/.test(job.storeId)){
+    const a=make('a','افتح المسودة','mini');a.href=managedMenuUrl(job.storeId);row.append(a);
+   }
+   target.append(row);
+  }
+ }catch(e){setNotice('saddahBriefStatus',e.message,true);}
 }
-el('saddahSource').addEventListener('input',()=>{
- el('saddahBriefOut').hidden=true;el('saddahBrief').value='';setNotice('saddahBriefStatus','');
-});
+el('saddahShortcut').addEventListener('toggle',()=>{if(el('saddahShortcut').open)refreshSaddah();});
+el('saddahRefresh').onclick=refreshSaddah;
 el('saddahBriefForm').onsubmit=async e=>{
  e.preventDefault();if(adminRole!=='owner')return;
- const source=el('saddahSource'),output=el('saddahBrief'),brief=saddahStoreBrief(source.value);
- if(!brief){setNotice('saddahBriefStatus','أدخل رابطًا عامًا يبدأ بـ https://.',true);source.focus();return;}
- output.value=brief;el('saddahBriefOut').hidden=false;
+ const source=el('saddahSource'),menu=el('saddahMenuSource'),button=e.submitter||el('saddahBriefForm').querySelector('button');
+ if(!source.checkValidity()||(menu.value&&!menu.checkValidity()))return setNotice('saddahBriefStatus','راجع رابط المتجر أو القائمة.',true);
+ button.disabled=true;setNotice('saddahBriefStatus','جاري تسجيل الطلب…');
  try{
-  await navigator.clipboard.writeText(brief);
-  if(output.value===brief)setNotice('saddahBriefStatus','تم نسخ الطلب. الصقه في محادثتك مع سدّاح.');
- }catch{
-  if(output.value!==brief)return;
-  output.focus();output.select();
-  setNotice('saddahBriefStatus','الطلب جاهز. انسخه من الحقل والصقه في محادثتك مع سدّاح.');
- }
+  const d=await api('admin/saddah',{source:source.value.trim(),menuSource:menu.value.trim()});
+  setNotice('saddahBriefStatus',d.reused?'الطلب موجود مسبقًا. راجع حالته أدناه.':'وصل طلبك لسدّاح. تقدر تطلع من الصفحة وترجع تتابع حالته.');
+  if(!d.reused)el('saddahBriefForm').reset();
+  await refreshSaddah();
+ }catch(e){setNotice('saddahBriefStatus',e.message,true);}
+ finally{button.disabled=false;}
 };
 
 const fullManage=()=>['owner','full'].includes(adminRole), canManage=()=>['owner','full','operator'].includes(adminRole);

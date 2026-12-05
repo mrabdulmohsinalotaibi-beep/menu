@@ -232,3 +232,8 @@ body.store-page{background:#f7f7f5;color:#201e1c;--ink:#201e1c;--muted:#5f5a54;-
 .saddah-shortcut .msg:empty{display:none}
 .saddah-shortcut textarea{width:100%;max-width:100%;resize:vertical;font:inherit}
 @media(max-width:540px){.saddah-shortcut form{grid-template-columns:minmax(0,1fr)}}
+.saddah-shortcut form{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.saddah-job{border-block-start:1px solid #d9cbe9;padding:8px 0;margin-block:6px;overflow-wrap:anywhere}
+.saddah-job p{margin:4px 0}
+#saddahRefresh{min-height:42px;margin-block:7px}
+@media(max-width:760px){.saddah-shortcut form{grid-template-columns:minmax(0,1fr)}}

@@ -99,6 +99,7 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
  if(await binCheck(e,'account',s.email))fail('حسابك في سلة المحذوفات. تواصل مع الإدارة لاستعادته.',403);
  const role=await effectiveRole(e,s.email);
  const admin=['owner','full','operator','reader'].includes(role),write=hasStoreAccess(role),full=elevated(role);
+ if(p==='/api/admin/saddah')return saddahInbox(r,e,role,now);
  if(p==='/api/trash')return recycle(r,e,u,s,role,now);
  if(p==='/api/auth/logout'&&r.method==='POST'){await stmt(e,'DELETE FROM sessions WHERE token=?',s.hash).run();return J({ok:true},200,{'set-cookie':cookie('',0)})}
  if(p==='/api/me'&&r.method==='GET'){const x=await stmt(e,'SELECT draft,live IS NOT NULL AS live,suspended,id,NOT ('+activeShopClause+') AS trashed FROM shops WHERE owner=?',s.email).first();return J({email:s.email,admin,role,menu:x&&!x.trashed?JSON.parse(x.draft):null,live:!!x?.live&&!x?.trashed,suspended:!!x?.suspended,shopId:x?.id??null,itemLimit:itemLimit(s.email,x?.id),storeTrashed:!!x?.trashed})}
@@ -239,7 +240,7 @@ const STORE_PAGE=PAGE.replace('<body>','<body class="store-page">')
  .replace('<meta name="theme-color" content="#151d44">','<meta name="theme-color" content="#ffffff">')
  .replace('<title>منيو الذات | قائمة طعام مطعمك على الجوال</title>','<title>قائمة الطعام</title>')
  .replace('<link rel="icon" type="image/png" href="/brand/menu.png">','');
-export default {async fetch(r,e,ctx){const u=new URL(r.url);
+export default {scheduled(_event,e,ctx){ctx.waitUntil(saddahApply(e));},async fetch(r,e,ctx){const u=new URL(r.url);
  try{if(!e.DB&&e.STORE)e={...e,DB:bindStorage(e)};if(u.pathname.startsWith('/api/')){if(!['GET','POST'].includes(r.method))fail('الطريقة غير متاحة.',405);return await api(r,e,ctx,u)}
  if(r.method!=='GET'&&r.method!=='HEAD')return new Response(null,{status:405});
  if(u.pathname==='/brand/menu.png'||u.pathname==='/brand/cairo.woff2'){

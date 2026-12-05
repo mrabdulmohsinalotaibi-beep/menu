@@ -67,12 +67,12 @@
     <div class="controls admin-session"><a class="mini" href="/studio?workspace=store">متجري الشخصي</a><button class="mini" type="button" id="adminLogout">تسجيل الخروج</button></div>
     <details id="saddahShortcut" class="saddah-shortcut" hidden>
       <summary><span class="saddah-mark" aria-hidden="true">س</span><span><strong>سدّاح</strong><small>تجهيز متجر من رابط</small></span></summary>
-      <p class="quiet">حط رابط خرائط Google العام أو رابط موقع المطعم. جهّز الطلب والصقه في محادثتك مع سدّاح.</p>
+      <p class="quiet">حط رابط خرائط Google أو موقع المطعم، وسدّاح يستلم الطلب ويجهّز مسودة على الموقع.</p>
       <form id="saddahBriefForm" novalidate><div><label for="saddahSource">رابط المتجر</label><input id="saddahSource" type="url" dir="ltr" inputmode="url" autocomplete="off" maxlength="2048" required placeholder="https://maps.app.goo.gl/…"></div>
-        <button class="btn dark" type="submit">جهّز وانسخ الطلب</button></form>
+        <div><label for="saddahMenuSource">رابط قائمة الطعام (اختياري)</label><input id="saddahMenuSource" type="url" dir="ltr" inputmode="url" autocomplete="off" maxlength="2048" placeholder="https://…"></div><button class="btn dark" type="submit">ابدأ تجهيز المتجر</button></form>
       <p id="saddahBriefStatus" class="msg" role="status"></p>
-      <div id="saddahBriefOut" hidden><label for="saddahBrief">الطلب الجاهز</label><textarea id="saddahBrief" rows="4" readonly></textarea></div>
-      <small class="quiet">الاختصار ما يرسل شيئًا تلقائيًا وما ينشر المتجر.</small>
+      <div id="saddahJobs"></div><button id="saddahRefresh" type="button" class="mini">حدّث حالة الطلبات</button>
+      <small class="quiet">تتابع الطلب هنا. عند اكتماله أو إذا احتجنا معلومة، يجيك تنبيه في محادثتك مع سدّاح. ما ننشر المسودة تلقائيًا.</small>
     </details>
     <div class="controls space" id="adminTabs" role="group" aria-label="أقسام الإدارة">
       <button type="button" class="btn dark" data-admin-tab="stores" aria-pressed="true">المتاجر</button>
