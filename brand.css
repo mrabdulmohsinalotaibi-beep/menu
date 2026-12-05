@@ -196,3 +196,25 @@ body.store-page{background:#f7f7f5;color:#201e1c;--ink:#201e1c;--muted:#5f5a54;-
  .customer-menu .dish h4{overflow-wrap:anywhere}
  .customer-menu .dish .price{font-size:.88rem}
 }
+
+/* Compact cart, with a separately scrollable list on small phones. */
+.visible-menu .cartstrip{padding:0;background:#fff;border-top:1px solid #e3e0db}
+.visible-menu .basket{min-inline-size:0}
+.visible-menu .basket-summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;min-height:54px;padding:8px clamp(10px,3vw,18px);color:#211e1a;cursor:pointer}
+.visible-menu .basket-summary::-webkit-details-marker{display:none}
+.visible-menu .basket-summary strong{font-size:.9rem;white-space:nowrap}
+.visible-menu .basket-toggle{font-size:.77rem;font-weight:700;border:1px solid #d6cfc6;border-radius:7px;padding:4px 6px;color:#4a4035;white-space:nowrap}
+.visible-menu .basket[open]>.basket-summary{border-bottom:1px solid #e3e0db}
+.visible-menu .basket-lines{max-height:min(250px,35vh);max-height:min(250px,35dvh);overflow-y:auto;overscroll-behavior:contain;padding:0 clamp(10px,3vw,18px)}
+.visible-menu .basket-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding-block:8px;border-bottom:1px solid #e9e4de}
+.visible-menu .basket-item{display:grid;gap:2px;min-inline-size:0;overflow-wrap:anywhere;color:#211e1a}
+.visible-menu .basket-item strong{font-size:.88rem;line-height:1.45}
+.visible-menu .basket-price{font-size:.82rem;color:#55483d}
+.visible-menu .basket-qty{display:grid;grid-template-columns:44px minmax(21px,auto) 44px;align-items:center;text-align:center;gap:2px}
+.visible-menu .basket-qty-btn{min-width:44px;min-height:44px;padding:0;border-radius:9px;border:1px solid #d6cfc6;background:#fff;color:#211e1a;font-weight:800}
+.visible-menu .basket-qty-btn:disabled{opacity:.48}
+.visible-menu .basket-checkout{padding:8px clamp(10px,3vw,18px) 10px}
+.visible-menu .basket-checkout>button{min-height:44px}
+.visible-menu .basket-result{margin:6px 0;max-height:22vh;overflow:auto;white-space:pre-line;overflow-wrap:anywhere}
+.visible-menu .basket-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+.store-page .customer-menu .cartstrip{position:sticky;bottom:0;padding-bottom:env(safe-area-inset-bottom);z-index:1}

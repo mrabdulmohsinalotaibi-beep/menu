@@ -33,6 +33,17 @@ const pickupSample=pickupText('مطعم الاختبار',[{id:'a',name:'شاو�
 assert.match(pickupSample,/\*طلب استلام من المطعم\*/);
 assert.match(pickupSample,/\*الإجمالي: 79\*/);
 assert.doesNotMatch(pickupSample,/توصيل/);
+const {cartTotals,cartLimit}=runInNewContext(pickupClient.slice(pickupClient.indexOf('function cartLimit'),pickupClient.indexOf('function draw'))+';({cartTotals,cartLimit})');
+const calculation=cartTotals([{id:'a',price:1890},{id:'b',price:2050},{id:'c',price:200}],new Map([['a',1],['b',1],['c',1],['invisible',40]]));
+assert.equal(calculation.count,3);
+assert.equal(calculation.total,4140);
+assert.equal(cartLimit({qty:2}),2);
+assert.equal(cartLimit({qty:0}),0);
+assert.equal(cartLimit({qty:null}),99);
+assert.equal(cartLimit({qty:120}),99);
+assert.match(html,/basket-summary/);
+assert.match(html,/max-height:min\(250px,35dvh\)/);
+
 assert.ok(html.includes('customer-menu')&&html.includes('رفض الطلب'));
 const decisions=runInNewContext(pickupClient.slice(pickupClient.indexOf('function customerWhatsAppNumber'),pickupClient.indexOf('function pickupOrderText'))+';({customerWhatsAppNumber,orderDecisionText,waDraft})',{URL,Intl,confirmationMoney:c=>String(c/100)});
 assert.equal(decisions.customerWhatsAppNumber('٠٥ ١٢٣٤ ٥٦٧٨'),'966512345678');

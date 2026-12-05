@@ -38,6 +38,12 @@ function pickupOrderText(store,rows,cart){
  const total=rows.reduce((sum,i)=>sum+i.price*cart.get(i.id),0);
  return 'السلام عليكم، هذا طلبي من '+store+':\n*طلب استلام من المطعم*\n\n'+rows.map(i=>nf.format(cart.get(i.id))+' × '+i.name+' = '+money(i.price*cart.get(i.id))).join('\n')+'\n\n*الإجمالي: '+money(total)+'*\nفضلاً أكدوا الطلب وأبلغوني بوقت الاستلام.';
 }
+function cartLimit(item){return Math.max(0,Math.min(99,item.qty??99));}
+function cartTotals(items,cart){
+ let count=0,total=0;
+ for(const i of items){const q=cart.get(i.id)||0;count+=q;total+=q*i.price;}
+ return {count,total};
+}
 function draw(target,d,real=false,cart=new Map(),standalone=false){
  const customerView=standalone||real||target.id==='preview';
  const box=make('div',null,'visible-menu '+d.theme+(customerView?' independent-menu customer-menu':''));
@@ -45,21 +51,63 @@ function draw(target,d,real=false,cart=new Map(),standalone=false){
  box.style.setProperty('--primary',d.primary);box.style.setProperty('--accent',d.accent);box.style.setProperty('--foreground',ink(d.primary));box.style.setProperty('--button',ink(d.accent));
  const h=make('header',null,'banner');if(d.cover)h.append(img(d.cover,'coverpic'));if(d.logo)h.append(img(d.logo,'menulogo'));h.append(make('span','الاستلام من المطعم فقط','pickup-pill'));h.append(make(standalone||real?'h1':'h2',d.name||'قائمة طعام مطعمك'));if(d.summary)h.append(make('p',d.summary));if(d.hours)h.append(make('p',d.hours));box.append(h);
  const grid=make('div',null,'menuitems'), visible=d.items.filter(i=>!i.hidden);if(!visible.length)grid.append(make('p','ما فيه أصناف ظاهرة الآن.'));
- const footer=make('div',null,'cartstrip cart-empty'), top=make('div',null,'total'), label=make('strong','السلة'),total=make('strong',''), detail=make('details'), option=make('summary','تفاصيل السلة'), lines=make('div');
- top.append(label,total);detail.append(option,lines);const result=make('p',null,'help');result.setAttribute('role','status');
- const send=btn(real?'أرسل طلب الاستلام عبر واتساب':'عاين رسالة الطلب',()=>{const rows=visible.filter(i=>cart.get(i.id)>0);
-  if(!rows.length)return;const msg=pickupOrderText(d.name,rows,cart);
-  if(real&&/^9665\d{8}$/.test(d.wa)){const url=new URL('https://wa.me/'+d.wa);url.searchParams.set('text',msg);location.href=url.href}
-  else{result.style.whiteSpace='pre-line';result.textContent=msg;}
+ const basketButtons=new Map(),lineButtons=new Map();
+ const footer=make('div',null,'cartstrip'),detail=make('details',null,'basket');
+ const summary=make('summary',null,'basket-summary'),label=make('strong','السلة'),total=make('strong',''),toggle=make('span','عرض السلة','basket-toggle');
+ const lines=make('div',null,'basket-lines'),actions=make('div',null,'basket-checkout'),result=make('p',null,'basket-result');
+ const liveCart=make('p',null,'basket-live');liveCart.setAttribute('role','status');
+ lines.setAttribute('role','region');lines.setAttribute('aria-label','أصناف السلة');lines.tabIndex=0;
+ result.setAttribute('role','status');result.hidden=true;
+ const send=btn(real?'أرسل طلب الاستلام عبر واتساب':'عاين رسالة الطلب',()=>{
+  const rows=visible.filter(i=>cart.get(i.id)>0);if(!rows.length)return;
+  const msg=pickupOrderText(d.name,rows,cart);
+  if(real&&/^9665\d{8}$/.test(d.wa))location.href=waDraft(d.wa,msg);
+  else if(!real){result.textContent=msg;result.hidden=false;}
  },'btn');
- function update(){lines.replaceChildren();let c=0,t=0;for(const i of visible){const q=cart.get(i.id)||0;if(!q)continue;c+=q;t+=i.price*q;const line=make('div',null,'listdata');line.append(make('strong',nf.format(q)+' × '+i.name),btn('−',()=>{cart.set(i.id,q-1);update()}));lines.append(line)}label.textContent='السلة: '+nf.format(c);footer.classList.toggle('cart-empty',!c);total.textContent=money(t);send.disabled=!c||(real&&!d.wa);result.textContent='';}
+ const unavailable=make('p','رقم واتساب المطعم غير متاح لاستقبال الطلبات.','basket-result');
+ unavailable.hidden=!real||/^9665\d{8}$/.test(d.wa);
+ send.hidden=!unavailable.hidden;
+ actions.append(send,unavailable,result);summary.append(label,total,toggle);detail.append(summary,lines,actions);footer.append(detail);
+ detail.addEventListener('toggle',()=>{toggle.textContent=detail.open?'إخفاء التفاصيل':'عرض السلة';});
+ function changeItem(i,delta,source){
+  const q=cart.get(i.id)||0,next=Math.min(cartLimit(i),Math.max(0,q+delta));
+  if(next===q)return;
+  if(next)cart.set(i.id,next);else cart.delete(i.id);
+  update();
+  const button=lineButtons.get(i.id);
+  if(source==='minus'||source==='plus'){
+   const control=button?.[source];
+   if(control&&!control.disabled)control.focus({preventScroll:true});
+   else if(button?.minus)button.minus.focus({preventScroll:true});
+   else if(footer.hidden)(basketButtons.get(i.id)||grid).focus({preventScroll:true});
+   else summary.focus({preventScroll:true});
+  }
+ }
+ function update(){
+  const state=cartTotals(visible,cart);lineButtons.clear();
+  lines.replaceChildren();
+  for(const i of visible){
+   const q=cart.get(i.id)||0,add=basketButtons.get(i.id);
+   if(add){add.disabled=q>=cartLimit(i);add.textContent=q?'أضف للسلة · '+nf.format(q):'أضف للسلة';}
+   if(!q)continue;
+   const row=make('div',null,'basket-row'),info=make('div',null,'basket-item');
+   info.append(make('strong',i.name),make('span',confirmationMoney(i.price*q),'basket-price'));
+   const controls=make('div',null,'basket-qty'),minus=btn('−',()=>changeItem(i,-1,'minus'),'basket-qty-btn'),plus=btn('+',()=>changeItem(i,1,'plus'),'basket-qty-btn');
+   minus.setAttribute('aria-label',(q===1?'احذف ':'قلّل كمية ')+i.name);plus.setAttribute('aria-label','زد كمية '+i.name);
+   plus.disabled=q>=cartLimit(i);controls.append(minus,make('span',nf.format(q)),plus);row.append(info,controls);lines.append(row);lineButtons.set(i.id,{minus,plus});
+  }
+  footer.hidden=!state.count;if(!state.count)detail.open=false;
+  label.textContent='السلة · '+nf.format(state.count);total.textContent=confirmationMoney(state.total);
+  liveCart.textContent=state.count?'السلة: '+nf.format(state.count)+'، الإجمالي '+total.textContent:'السلة فارغة.';
+  result.hidden=true;result.textContent='';
+ }
  for(const cat of new Set(visible.map(i=>i.category||'قائمة الطعام'))){
  const title=make('h3',cat),list=make('div',null,'menucards'),cards=[];grid.append(title);
  categoryRows.push({cat,title,list,cards});
  for(const i of visible.filter(i=>(i.category||'قائمة الطعام')===cat)){
   const card=make('article',null,'dish'), body=make('div'), actions=make('div',null,'dish-actions');
   const withImage=i.image&&d.theme!=='compact';if(withImage)card.append(img(i.image));else card.classList.add('dish-text-only');body.className='dish-copy';body.append(make('h4',i.name));if(i.description)body.append(make('p',i.description));if(i.qty===0)body.append(make('p','نفد مؤقتًا'));card.append(body);
-  const add=btn('أضف للسلة',()=>{const q=cart.get(i.id)||0;if(q<(i.qty??99)){cart.set(i.id,q+1);update()}else result.textContent='وصلت للكمية المتاحة لهذا الصنف.'},'mini ctaDish');add.setAttribute('aria-label','أضف '+i.name+' للسلة');add.disabled=i.qty===0;actions.append(make('span',money(i.price),'price'),add);card.append(actions);list.append(card);cards.push({item:i,card});
+  const add=btn('أضف للسلة',()=>changeItem(i,1,'card'),'mini ctaDish');add.setAttribute('aria-label','أضف '+i.name+' للسلة');basketButtons.set(i.id,add);actions.append(make('span',money(i.price),'price'),add);card.append(actions);list.append(card);cards.push({item:i,card});
  }grid.append(list)}
  if(customerView&&visible.length){
   const nav=make('section',null,'independent-tools'),label=make('label','ابحث في القائمة'),search=make('input'),chips=make('div',null,'independent-chips'),none=make('p','ما لقينا أصناف تطابق بحثك.','quiet');
@@ -70,7 +118,7 @@ function draw(target,d,real=false,cart=new Map(),standalone=false){
   for(const cat of ['',...categoryRows.map(x=>x.cat)]){const b=btn(cat||'الكل',()=>{chosen=cat;apply();},'independent-chip');choices.push({cat,b});chips.append(b);}
   search.addEventListener('input',apply);nav.append(label,search,chips);box.append(nav);grid.append(none);apply();
  }
- footer.append(top,detail,send,result);box.append(grid,footer);target.replaceChildren(box);update();
+ box.append(grid,footer,liveCart);target.replaceChildren(box);update();
 }
 const examples={meals:{name:'مطعم لقمة',summary:'مثال لقائمة طعام مطعم وجبات',items:[['برغر كلاسيك',2400,'الوجبات'],['بطاطس مقرمشة',900,'الجوانب'],['ليمون بالنعناع',1200,'المشروبات']]},cafe:{name:'كوفي مزاج',summary:'مثال لقائمة طعام مقهى',primary:'#51295e',accent:'#ecd4f5',items:[['لاتيه',1600,'القهوة'],['كيك التمر',1900,'الحلى']]},compact:{name:'فطور الحي',summary:'مثال لقائمة سريعة من دون صور',primary:'#151d44',accent:'#d9c6fd',items:[['ساندويتش بيض',700,'الفطور'],['شاي أحمر',400,'المشروبات']]}};
 function sample(k){const x=examples[k];draw(el('exampleMenu'),{...blank(),...x,theme:k,items:x.items.map(([name,price,category],i)=>({id:String(i),name,price,category,qty:null}))})}
