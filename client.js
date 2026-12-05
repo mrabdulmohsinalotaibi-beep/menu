@@ -55,7 +55,8 @@ function draw(target,d,real=false,cart=new Map(),standalone=false){
 }
 const examples={meals:{name:'مطعم لقمة',summary:'مثال لقائمة طعام مطعم وجبات',items:[['برغر كلاسيك',2400,'الوجبات'],['بطاطس مقرمشة',900,'الجوانب'],['ليمون بالنعناع',1200,'المشروبات']]},cafe:{name:'كوفي مزاج',summary:'مثال لقائمة طعام مقهى',primary:'#51295e',accent:'#ecd4f5',items:[['لاتيه',1600,'القهوة'],['كيك التمر',1900,'الحلى']]},compact:{name:'فطور الحي',summary:'مثال لقائمة سريعة من دون صور',primary:'#151d44',accent:'#d9c6fd',items:[['ساندويتش بيض',700,'الفطور'],['شاي أحمر',400,'المشروبات']]}};
 function sample(k){const x=examples[k];draw(el('exampleMenu'),{...blank(),...x,theme:k,items:x.items.map(([name,price,category],i)=>({id:String(i),name,price,category,qty:null}))})}
-document.querySelectorAll('.sample[data-template]').forEach(b=>b.onclick=()=>sample(b.dataset.template));
+const templateButtons=[...document.querySelectorAll('.sample[data-template]')];
+for(const b of templateButtons)b.onclick=()=>{sample(b.dataset.template);for(const other of templateButtons)other.setAttribute('aria-pressed',String(other===b));};
 function managedMenuUrl(id,previewMode=false){return (previewMode?'/preview/':'/studio?manage=')+encodeURIComponent(id)}
 function copyValues(){for(const f of fields)el(f).value=menu[f==='restaurant'?'name':f];for(const n of ['logo','cover'])loadedStatus(n,menu[n]);}
 function read(){for(const f of fields)menu[f==='restaurant'?'name':f]=el(f).value.trim();menu.wa=num(menu.wa);}
@@ -285,7 +286,7 @@ el('trashOwnAccount').onclick=async()=>{if(!confirm('انقل حسابك للس�
  try{await api('trash',{action:'trash_account'});location.href='/';}catch(e){setNotice(storeTrashed?'myBinStatus':'editorNotice',e.message,true)}
 };
 const path=location.pathname.replace(/\/$/,'')||'/';
-if(path==='/'){show('landing');sample('meals');}
+if(path==='/'){document.body.classList.add('platform-landing');show('landing');sample('meals');}
 else if(path==='/studio'||standaloneId){show('studio');studio();}
 else if(path==='/admin'){show('adminPage');admin();}
 else{show('publicPage');api('menu'+path).then(d=>{document.title=d.menu.name+' | قائمة الطعام';draw(el('publishedMenu'),d.menu,true)}).catch(e=>el('publishedMenu').append(make('div',e.message,'panel')));}
