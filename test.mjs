@@ -345,6 +345,7 @@ const [jobCode,{job}]=await req(intake,{source},ca);
 assert.equal(jobCode,201);assert.equal(job.status,'pending');assert.match(job.id,/^[a-f0-9]{30}$/);
 assert.equal((await req(intake,{source},ca))[1].reused,true);
 assert.equal((await req(intake,undefined,ca))[1].jobs.length,1);
+assert.equal((await req(intake,{source:'https://example.com/other'},ca))[0],409);
 await env.SADDAH_QUEUE.put('result:'+job.id,JSON.stringify({status:'prepared',menu:{name:'فرع تجريبي',summary:'عنوان تجريبي',logo:'untrusted',wa:'0550000000',items:[{id:'burger',name:'برغر',price:2000}]},report:'اختبار'}));
 const runs=[];worker.scheduled({},env,{waitUntil(p){runs.push(p)}});await Promise.all(runs);
 const completed=(await req(intake,undefined,ca))[1].jobs[0];

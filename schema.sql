@@ -16,3 +16,5 @@ CREATE INDEX IF NOT EXISTS recycle_by_owner ON recycle_bin(owner_email,id);
 CREATE INDEX IF NOT EXISTS recycle_by_shop ON recycle_bin(shop_id,kind);
 
 CREATE TABLE IF NOT EXISTS managed_imports (slug TEXT PRIMARY KEY, shop_id TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS saddah_intake_lock (slot INTEGER PRIMARY KEY CHECK(slot=1), job TEXT NOT NULL, at INTEGER NOT NULL);
