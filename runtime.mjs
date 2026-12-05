@@ -16,7 +16,7 @@ function phone(s){s=clean(s,30).replace(/[\s()+-]/g,'');return s.replace(/^00966
 function image(s){return typeof s==='string'&&s.length<=70000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)?s:''}
 function color(s,f){return typeof s==='string'&&/^#[a-f\d]{6}$/i.test(s)?s:f}
 const managedOwner=a=>typeof a==='string'&&a.startsWith('managed:');
-const itemLimit=a=>managedOwner(a)?60:18;
+const itemLimit=(account,id)=>managedOwner(account)||id?.startsWith('managed-')?60:18;
 function sanitize(d,maxItems=18) {
   const raw=Array.isArray(d.items)?d.items:[];
   if(raw.length>maxItems)fail('عدد الأصناف تجاوز الحد المسموح: '+maxItems+'.');
@@ -46,7 +46,7 @@ async function initialStoreDraft(e,now){
   const m=sanitize({...raw,items:raw.items.map(([name,price,category],i)=>({name,price,category:raw.categories[category],id:'item-'+(i+1),qty:null}))},60);
   if(m.slug.length>40||!m.items.length||m.wa)return false;
   const id='managed-'+m.slug, account='managed:'+m.slug;
-  const exists=()=>stmt(e,`SELECT 1 AS ready FROM managed_imports i JOIN shops s ON s.id=i.shop_id WHERE i.slug=? AND s.owner=?`,m.slug,account).first();
+  const exists=()=>stmt(e,`SELECT 1 AS ready FROM managed_imports i JOIN shops s ON s.id=i.shop_id WHERE i.slug=? AND s.id=?`,m.slug,id).first();
   if(await exists())return true;
   await e.DB.batch([
    stmt(e,`INSERT OR IGNORE INTO shops(id,owner,slug,draft,live,updated)
@@ -101,7 +101,7 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
  const admin=['owner','full','operator','reader'].includes(role),write=hasStoreAccess(role),full=elevated(role);
  if(p==='/api/trash')return recycle(r,e,u,s,role,now);
  if(p==='/api/auth/logout'&&r.method==='POST'){await stmt(e,'DELETE FROM sessions WHERE token=?',s.hash).run();return J({ok:true},200,{'set-cookie':cookie('',0)})}
- if(p==='/api/me'&&r.method==='GET'){const x=await stmt(e,'SELECT draft,live IS NOT NULL AS live,suspended,id,NOT ('+activeShopClause+') AS trashed FROM shops WHERE owner=?',s.email).first();return J({email:s.email,admin,role,menu:x&&!x.trashed?JSON.parse(x.draft):null,live:!!x?.live&&!x?.trashed,suspended:!!x?.suspended,shopId:x?.id??null,storeTrashed:!!x?.trashed})}
+ if(p==='/api/me'&&r.method==='GET'){const x=await stmt(e,'SELECT draft,live IS NOT NULL AS live,suspended,id,NOT ('+activeShopClause+') AS trashed FROM shops WHERE owner=?',s.email).first();return J({email:s.email,admin,role,menu:x&&!x.trashed?JSON.parse(x.draft):null,live:!!x?.live&&!x?.trashed,suspended:!!x?.suspended,shopId:x?.id??null,itemLimit:itemLimit(s.email,x?.id),storeTrashed:!!x?.trashed})}
  if(p==='/api/shop'&&r.method==='POST')return J(await saveShop(e,s.email,await data(r),now));
  if(p==='/api/admin'&&admin&&r.method==='GET'){
    const q=clean(u.searchParams.get('q'),80).toLowerCase(),after=clean(u.searchParams.get('after'),55),status=clean(u.searchParams.get('status'),15);
@@ -120,12 +120,33 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
       stmt(e,'INSERT INTO platform_events(actor,operation,target,at) SELECT ?,?,slug,? FROM shops WHERE id=? AND '+activeShopClause,s.email,flag?'store_suspend':'store_resume',now,target)]);
    if(!x.meta.changes)fail('المتجر غير موجود.',404);return J({ok:true});
  }
+ if(p==='/api/admin/shop/handoff'&&r.method==='POST'){
+   if(role!=='owner')fail('تسليم المتجر متاح لمالك المنصة فقط.',403);
+   const b=await data(r,2048),id=clean(b.id,50),target=emailOf(b.email);
+   if(!keyRE.test(id)||id.length<3)fail('المتجر غير موجود.',404);
+   if(target===owner)fail('استخدم بريد التاجر، وليس بريد مالك المنصة.');
+   const current=await stmt(e,'SELECT id,slug,owner FROM shops WHERE id=? AND '+activeShopClause,id).first();
+   if(!current)fail('المتجر غير موجود أو في السلة.',404);
+   if(!managedOwner(current.owner))fail('هذا المتجر مرتبط ببريد تاجر بالفعل.',409);
+   if(await binCheck(e,'account',target)||await stmt(e,'SELECT 1 AS used FROM shops WHERE owner=?',target).first())fail('هذا البريد مرتبط بمتجر أو حساب في السلة.',409);
+   if(await effectiveRole(e,target)!=='merchant')fail('استخدم بريد تاجر لا يملك صلاحية إدارية.');
+   const [updated]=await e.DB.batch([
+     stmt(e,`UPDATE shops SET owner=?,updated=? WHERE id=? AND owner=? AND ${activeShopClause}
+       AND NOT EXISTS(SELECT 1 FROM shops WHERE owner=?)
+       AND NOT EXISTS(SELECT 1 FROM recycle_bin WHERE kind='account' AND subject=?)
+       AND NOT EXISTS(SELECT 1 FROM platform_staff WHERE email=?)`,target,now,id,current.owner,target,target,target),
+     stmt(e,'INSERT INTO platform_events(actor,operation,target,at) SELECT ?,?,?,? WHERE changes()>0',s.email,'store_handoff',current.slug+' · '+target,now),
+     stmt(e,"UPDATE recycle_bin SET owner_email=? WHERE shop_id=? AND kind='product' AND owner_email=? AND changes()>0",target,id,current.owner)
+   ]);
+   if(!updated.meta.changes)fail('تغيّر ارتباط المتجر أو البريد. حدّث الصفحة وحاول مجددًا.',409);
+   return J({ok:true,owner:target,id});
+ }
  if(p==='/api/admin/shop'&&write){
    if(r.method==='GET'){
      const id=clean(u.searchParams.get('id'),50);if(!keyRE.test(id))fail('المتجر غير موجود.',404);
      const x=await stmt(e,'SELECT id,owner,draft,live IS NOT NULL AS live,suspended FROM shops WHERE id=? AND '+activeShopClause,id).first();
      if(!x)fail('المتجر غير موجود.',404);
-     return J({id:x.id,owner:managedOwner(x.owner)?null:x.owner,managed:managedOwner(x.owner),itemLimit:itemLimit(x.owner),menu:JSON.parse(x.draft),live:!!x.live,suspended:!!x.suspended});
+     return J({id:x.id,owner:managedOwner(x.owner)?null:x.owner,managed:managedOwner(x.owner),itemLimit:itemLimit(x.owner,x.id),menu:JSON.parse(x.draft),live:!!x.live,suspended:!!x.suspended});
    }
    if(r.method==='POST'){
      const b=await data(r),id=clean(b.id,50);
@@ -134,8 +155,13 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
        const x=await stmt(e,'SELECT owner FROM shops WHERE id=?',id).first();if(!x)fail('المتجر غير موجود.',404);
        return J(await saveShop(e,x.owner,b,now,s.email,id));
      }
-     const target=emailOf(b.owner);
      if(b.action!=='save')fail('احفظ المتجر الجديد كمسودة أولًا.');
+     if(b.managed===true){
+       if(role!=='owner')fail('إنشاء متجر قابل للتسليم متاح لمالك المنصة فقط.',403);
+       const key=crypto.randomUUID();
+       return J(await saveShop(e,'managed:'+key,b,now,s.email,'',true,'managed-'+key),201);
+     }
+     const target=emailOf(b.owner);
      if(await stmt(e,'SELECT id FROM shops WHERE owner=?',target).first())fail('لصاحب البريد متجر بالفعل.',409);
      return J(await saveShop(e,target,b,now,s.email,'',true),201);
    }
@@ -178,21 +204,22 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
  }
  fail('غير مسموح.',403);
 }
-async function saveShop(e, account, b, now, actor='', expectedId='', createOnly=false){
-   const m=sanitize(b.menu??{},itemLimit(account)),mode=b.action;
+async function saveShop(e, account, b, now, actor='', expectedId='', createOnly=false,newId=''){
+   const mode=b.action;
    if(!['save','publish','unpublish'].includes(mode))fail('الأمر غير معروف.');
-   if(mode==='publish'&&(!m.wa||!m.items.some(i=>!i.hidden)))fail('قبل النشر، أضف رقم واتساب وصنفًا واحدًا ظاهرًا.');
    if(await binCheck(e,'account',account))fail('استرجع الحساب أولًا من السلة.',409);
    const current=await stmt(e,'SELECT id,slug,live IS NOT NULL AS live,suspended FROM shops WHERE owner=?',account).first();
    if(current&&await binCheck(e,'store',current.id))fail('استرجع المتجر أولًا من السلة.',409);
    if(expectedId&&current?.id!==expectedId)fail('المتجر غير موجود.',404);
    if(createOnly&&current)fail('لصاحب البريد متجر بالفعل.',409);
    if(current?.suspended&&!actor)fail('المتجر موقوف. تواصل مع إدارة المنصة.',403);
+   const limit=itemLimit(account,current?.id||newId),m=sanitize(b.menu??{},limit);
+   if(mode==='publish'&&(!m.wa||!m.items.some(i=>!i.hidden)))fail('قبل النشر، أضف رقم واتساب وصنفًا واحدًا ظاهرًا.');
    if(current?.live&&current.slug!==m.slug)fail('ألغِ النشر أولًا إذا تحتاج تغيير رابط قائمة الطعام.');
    const used=await stmt(e,'SELECT id FROM shops WHERE slug=?',m.slug).first();
    if(used?.id&&used.id!==current?.id)fail('هذا الرابط مستخدم. اختر اسم رابط آخر.',409);
    const serialized=JSON.stringify(m);if(enc.encode(serialized).length>1000000)fail('الصور كبيرة. خفّف حجم بعض الصور.');
-   const id=current?.id||crypto.randomUUID();
+   const id=current?.id||newId||crypto.randomUUID();
    if(current&&await stmt(e,`SELECT 1 AS found FROM recycle_bin b WHERE b.kind='product' AND b.shop_id=? AND EXISTS(SELECT 1 FROM json_each(?,'$.items') j WHERE json_extract(j.value,'$.id')=json_extract(b.data,'$.id')) LIMIT 1`,id,serialized).first())fail('توجد أصناف حُذفت في نسخة أخرى. استرجعها من السلة قبل الحفظ.',409);
    try{
      const insert='INSERT INTO shops(id,owner,slug,draft,live,updated) VALUES(?,?,?,?,?,?)',args=[id,account,m.slug,serialized,mode==='publish'?serialized:null,now];
@@ -204,7 +231,7 @@ async function saveShop(e, account, b, now, actor='', expectedId='', createOnly=
      if(!result.meta.changes)fail('تغيّر المتجر. أعد فتحه ثم احفظ.',409);
    }catch(err){if(String(err).includes('UNIQUE'))fail('الرابط أو حساب المتجر مستخدم بالفعل.',409);throw err;}
    const state=await stmt(e,'SELECT live IS NOT NULL AS live,suspended FROM shops WHERE owner=?',account).first();
-   return {id,menu:m,live:!!state?.live,suspended:!!state?.suspended};
+   return {id,menu:m,live:!!state?.live,suspended:!!state?.suspended,itemLimit:limit};
 }
 export default {async fetch(r,e,ctx){const u=new URL(r.url);
  try{if(!e.DB&&e.STORE)e={...e,DB:bindStorage(e)};if(u.pathname.startsWith('/api/')){if(!['GET','POST'].includes(r.method))fail('الطريقة غير متاحة.',405);return await api(r,e,ctx,u)}

@@ -158,3 +158,10 @@ body.platform-landing{background:#f8f6fc}
 .decision-decline button{margin-top:8px;min-height:44px}
 .decision-decline .msg:empty{display:none}
 @media(max-width:600px){.customer-menu .dish-text-only .ctaDish{font-size:.84rem;padding-inline:8px}.customer-menu .dish{padding:8px 10px}.customer-menu .banner h1{font-size:clamp(1.4rem,5.8vw,2rem)}}
+
+#prepareChoice{display:flex;align-items:center;gap:8px;margin:8px 0}
+#prepareChoice input{width:20px;height:20px;min-height:0;min-width:20px;margin:0;accent-color:#50378a}
+#prepareChoice label{margin:0}
+#handoffBox{margin-block:12px;padding:8px 10px;border:1px solid #d7c7e7;border-radius:10px;background:#fff}
+#handoffBox summary{min-height:36px;cursor:pointer;font-weight:800;align-content:center}
+#handoffStore,#copyHandoff{margin-block:8px 4px;min-height:44px}
