@@ -401,3 +401,18 @@ assert.equal((await req(replyRoute))[0],410);
 assert.equal((await req('/api/admin',{id:orderShop,suspended:true},ca))[0],200);
 assert.equal((await req(cancellationRoute))[0],404);
 console.log('PASS: private reply links, server pricing, no contact data, confirmed and cancelled recorded once, expiry, and suspension.');
+
+const unitBasket=readFileSync('client.js','utf8');
+const restore=runInNewContext(unitBasket.slice(unitBasket.indexOf('function cartLimit'),unitBasket.indexOf('function draw'))+';restoreBasket');
+const recentBasket=JSON.stringify({rev:1,at:1000,items:[['burger',3,1000],['water',1,200],['hidden',2,500]]});
+const publicItems=[{id:'burger',qty:2,price:1100},{id:'water',qty:null,price:200}];
+const redone=restore(recentBasket,publicItems,2000);
+assert.equal(redone.changed,true);
+assert.equal(redone.cart.get('burger'),2);
+assert.equal(redone.cart.get('water'),1);
+assert.equal(redone.cart.has('hidden'),false);
+assert.equal(restore(recentBasket,publicItems,86401001).cart.size,0);
+assert.equal(restore('not json',publicItems,2000).cart.size,0);
+assert.match(unitBasket,/athat-menu-basket:/);
+assert.match(html,/id="sharePickupLink"/);
+console.log('PASS: anonymous menu basket expiry, latest published quantities, and price changes.');

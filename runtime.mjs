@@ -64,9 +64,9 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
  if(r.method==='GET'&&p==='/api/status'){const seeded=await initialStoreDraft(e,now);return J({emailConfigured:ready(e),registrationOpen:ready(e)&&authMode(e)==='public',...(seeded===null?{}:{initialDataReady:seeded})});}
  if(r.method==='GET'&&p.startsWith('/api/menu/')){
   const slug=p.split('/')[3];if(!keyRE.test(slug??'')||p.split('/').length!==4)fail('قائمة الطعام غير متاحة.',404);
-  const x=await stmt(e,'SELECT live FROM shops WHERE slug=? AND suspended=0 AND live IS NOT NULL AND '+activeShopClause,slug).first();
+  const x=await stmt(e,'SELECT id,live FROM shops WHERE slug=? AND suspended=0 AND live IS NOT NULL AND '+activeShopClause,slug).first();
   if(!x)fail('قائمة الطعام غير متاحة.',404);
-  const menu=JSON.parse(x.live);menu.items=menu.items.filter(i=>!i.hidden);return J({menu});
+  const menu=JSON.parse(x.live);menu.items=menu.items.filter(i=>!i.hidden);return J({menu,basketKey:(await digest('store-basket:'+x.id)).slice(0,24)});
  }
  if(r.method==='POST'&&p.startsWith('/api/auth/')&&p!=='/api/auth/logout'){
   if(!ready(e))fail('خدمة إرسال الرموز لم تُفعّل بعد. لا تحتاج ترسل معلوماتك الآن.',503);

@@ -254,3 +254,11 @@ body.store-page{background:#f7f7f5;color:#201e1c;--ink:#201e1c;--muted:#5f5a54;-
 .pickup-response .pickup-cancel{border-color:#bd7c83;color:#902a35;min-height:44px}
 .pickup-response>#pickupResponseStatus{font-weight:700;line-height:1.55}
 #editor:has(#confirmOrderPane:not([hidden])) .editor-save{display:none}
+
+.customer-menu .basket-review{margin:9px 12px 2px;padding:6px 10px;background:#fff7e5;color:#503416;border:1px solid #ebd3a4;border-radius:8px;font-size:.84rem;overflow-wrap:anywhere}
+.customer-menu .basket-guidance{margin:5px 0 0;color:#5f574f;font-weight:500;font-size:.79rem;line-height:1.55}
+.customer-menu :is(button,summary):focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:680px){
+ #adminPage #adminTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:visible;padding:0}
+ #adminPage #adminTabs button{white-space:normal;overflow-wrap:anywhere;padding:6px 7px;min-width:0}
+}
