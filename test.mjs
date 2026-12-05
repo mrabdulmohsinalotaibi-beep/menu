@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker,{MenuStore} from './worker.mjs';
 
@@ -10,6 +11,15 @@ const env={STORE:{idFromName:()=>1,get:()=>({fetch:(url,opts)=>obj.fetch(new Req
 const ctx={waitUntil(p){return p}};
 async function req(path,d,cookie,origin='https://menu.athat.app'){const r=await worker.fetch(new Request('https://menu.athat.app'+path,{headers:{origin,'content-type':'application/json',...(cookie?{cookie}:{})},...(d===undefined?{}:{method:'POST',body:JSON.stringify(d)})}),env,ctx);return [r.status, await r.json(),r.headers.get('set-cookie')?.split(';')[0]];}
 async function auth(email){assert.equal((await req('/api/auth/request',{email}))[0],200);const match=sent.at(-1).text.match(/\d{6}/)[0];const result=await req('/api/auth/verify',{email,code:match});assert.equal(result[0],200);assert.equal((await req('/api/auth/verify',{email,code:match}))[0],401);return result[2];}
+for(const [path,asset,type] of [['/brand/menu.png','BRAND_LOGO','image/png'],['/brand/cairo.woff2','BRAND_FONT','font/woff2']]){
+ const bytes=readFileSync('.'+path);env[asset]=bytes;
+ const response=await worker.fetch(new Request('https://menu.athat.app'+path),env,ctx);
+ assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),type);
+ assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+}
+const home=await worker.fetch(new Request('https://menu.athat.app/'),env,ctx);
+assert.match(await home.text(),/<img src="\/brand\/menu.png"/);
+assert.match(home.headers.get('content-security-policy'),/font-src 'self'/);
 assert.equal((await req('/api/status'))[1].emailConfigured,true);
 broken=true;assert.equal((await req('/api/auth/request',{email:'one@test.invalid'}))[0],503);assert.equal(sqlite.prepare('SELECT count(*) c FROM otp').get().c,0);assert.equal(sqlite.prepare('SELECT count(*) c FROM sessions').get().c,0);broken=false;
 const c=await auth('one@test.invalid'),c2=await auth('two@test.invalid'),ca=await auth('admin@test.invalid');

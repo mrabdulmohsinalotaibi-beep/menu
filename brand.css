@@ -1,0 +1,12 @@
+@font-face{font-family:Cairo;src:url('/brand/cairo.woff2') format('woff2');font-style:normal;font-weight:200 1000;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-089F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E,U+25CC}
+:root{--ink:#151d44;--purple:#653fb7;--muted:#524969;--paper:#f7f3fc;--white:#fff;--line:#ded2ec;--lime:#fa93cb;--pink:#eee4f9;--violet:#653fb7;--magenta:#df56cf;--focus:#8c4ac0}
+body{font-family:Cairo,system-ui,Tahoma,sans-serif;line-height:1.62}
+.top .brand{gap:11px;min-width:0}.platform-logo{display:inline-grid;place-items:center;background:#fff;border:1px solid #e7def2;border-radius:13px;width:67px;height:43px;overflow:hidden;flex:none}.platform-logo img{display:block;width:61px;height:61px;object-fit:contain;margin-top:-8px}
+.hero{background:radial-gradient(ellipse at 4% 104%,#512662 0,transparent 46%),linear-gradient(135deg,#151d44 9%,#332367 70%,#3f2462);isolation:isolate}
+.hero:before{content:"";position:absolute;top:0;right:25px;left:25px;height:2px;opacity:.78;background:linear-gradient(90deg,#653fb7,#df56cf,#fa93cb,#653fb7);pointer-events:none}
+.hero h1{letter-spacing:normal;font-weight:900;line-height:1.19}.hero h1 span{color:#ffb5df}.hero p{color:#f0e7ff}.kicker{color:#e8d4ff}.stage{background:#653fb7;box-shadow:12px 13px 0 #231b51}.stage .sample{color:#fff}.food{background:#ddbbf3}
+.mockrow{border-color:#eee3fa}.order{background:#fce1f1;color:#34204d}.btn{background:#fa93cb;color:#151d44}.btn.dark{background:#553493;color:#fff}.btn.alt{border-color:#c3acd6}
+.tag,.counter{background:#eee4f9;color:#422969}.mini{border-color:#baa6d3}.well,.preview{background:#f1e8fa}.panel input,.panel select{border-color:#afa2c6}.tip,.msg{color:#4d3672}.err{color:#941d45}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.top nav a:hover{color:#653fb7}.btn:hover,.mini:hover{box-shadow:0 4px 12px #29204a22}.rule-note{color:#514366;font-size:.86rem}
+.visible-menu{--primary:#392871;--accent:#fa93cb;--foreground:#fff;--button:#151d44}.cafe{background:#fbf6ff}.cafe .dish{background:#fff}.dish,.compact .dish{border-color:#e9dff2}.cartstrip{background:#fffe}

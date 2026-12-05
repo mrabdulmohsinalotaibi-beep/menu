@@ -21,7 +21,7 @@ function sanitize(d) {
   if(wa&&!numberRE.test(wa))fail('اكتب رقم واتساب جوال سعودي صحيح، مثل 05XXXXXXXX.');
   const ids=new Set();
   const items=raw.map(x=>{const n=clean(x.name,65),id=clean(x.id,50);if(!n||!id||ids.has(id)||!keyRE.test(id)||!Number.isSafeInteger(x.price)||x.price<0||x.price>999900)fail('راجع اسم وسعر كل صنف.');ids.add(id);return {id,name:n,price:x.price,category:clean(x.category,30)||'المنيو',description:clean(x.description,120),qty:x.qty===null?null:(Number.isSafeInteger(x.qty)&&x.qty>=0?Math.min(x.qty,999):null),hidden:x.hidden===true,image:image(x.image)}});
-  return {name,slug:sl,wa,summary:clean(d.summary,130),hours:clean(d.hours,100),theme:['meals','cafe','compact'].includes(d.theme)?d.theme:'meals',primary:color(d.primary,'#a61936'),accent:color(d.accent,'#ffce59'),logo:image(d.logo),cover:image(d.cover),items};
+  return {name,slug:sl,wa,summary:clean(d.summary,130),hours:clean(d.hours,100),theme:['meals','cafe','compact'].includes(d.theme)?d.theme:'meals',primary:color(d.primary,'#392871'),accent:color(d.accent,'#fa93cb'),logo:image(d.logo),cover:image(d.cover),items};
 }
 async function data(r,max=1200000){if(!r.headers.get('content-type')?.startsWith('application/json'))fail('صيغة الطلب غير مدعومة.',415);const reader=r.body?.getReader();let n=0,b='';if(!reader)fail('لا توجد بيانات.');const dec=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();fail('الصور كبيرة. اختر صورًا أصغر.',413)}b+=dec.decode(value,{stream:true})}try{const o=JSON.parse(b+dec.decode());if(!o||Array.isArray(o)||typeof o!=='object')throw 0;return o;}catch{fail('تعذّر قراءة الطلب.')}}
 async function limit(e,k,count,sec,now){const bucket=Math.floor(now/sec);const v=await stmt(e,'INSERT INTO rate(k,n,expires) VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 WHERE n<? RETURNING n',k+':'+bucket,(bucket+1)*sec,count).first();if(!v)fail('محاولات كثيرة. انتظر شوي وحاول مرة أخرى.',429)}
@@ -92,7 +92,12 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
 export default {async fetch(r,e,ctx){const u=new URL(r.url);
  try{if(!e.DB&&e.STORE)e={...e,DB:bindStorage(e)};if(u.pathname.startsWith('/api/')){if(!['GET','POST'].includes(r.method))fail('الطريقة غير متاحة.',405);return await api(r,e,ctx,u)}
  if(r.method!=='GET'&&r.method!=='HEAD')return new Response(null,{status:405});
+ if(u.pathname==='/brand/menu.png'||u.pathname==='/brand/cairo.woff2'){
+  const logo=u.pathname.endsWith('.png'),b=logo?e.BRAND_LOGO:e.BRAND_FONT;
+  if(!b)return new Response(null,{status:404});
+  return new Response(r.method==='HEAD'?null:b,{headers:{'content-type':logo?'image/png':'font/woff2','cache-control':'public,max-age=86400','x-content-type-options':'nosniff'}});
+ }
  if(u.pathname==='/robots.txt')return new Response('User-agent: *\nDisallow: /studio\nDisallow: /admin\nDisallow: /api/\n',{headers:{'content-type':'text/plain'}});
- if(u.pathname==='/'||u.pathname==='/studio'||u.pathname==='/admin'||/^\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(u.pathname))return new Response(r.method==='HEAD'?null:PAGE,{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+ if(u.pathname==='/'||u.pathname==='/studio'||u.pathname==='/admin'||/^\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(u.pathname))return new Response(r.method==='HEAD'?null:PAGE,{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
  return new Response('Not found',{status:404});
  }catch(err){return J({error:err?.status?err.error:'صار خطأ مؤقت. حاول مرة ثانية.'},err?.status??500)} }};

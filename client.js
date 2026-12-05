@@ -1,6 +1,6 @@
 const el=x=>document.getElementById(x), make=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x};
 const nf=new Intl.NumberFormat('ar-SA',{maximumFractionDigits:2}), money=x=>nf.format(x/100)+' ر.س';
-const blank=()=>({name:'',slug:'',wa:'',summary:'',hours:'',theme:'meals',primary:'#a61936',accent:'#ffce59',logo:'',cover:'',items:[]});
+const blank=()=>({name:'',slug:'',wa:'',summary:'',hours:'',theme:'meals',primary:'#392871',accent:'#fa93cb',logo:'',cover:'',items:[]});
 let menu=blank(), logged=false, live=false, editing=null, imageData='', verify=false, suspended=false;
 const fields=['restaurant','slug','wa','summary','hours','theme','primary','accent'];
 function show(name){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id===name))}
@@ -30,7 +30,7 @@ function draw(target,d,real=false,cart=new Map()){
  }grid.append(list)}
  footer.append(top,detail,send,result);box.append(grid,footer);target.replaceChildren(box);update();
 }
-const examples={meals:{name:'مطعم لقمة',summary:'مثال لمنيو مطعم الوجبات',items:[['برغر كلاسيك',2400,'الوجبات'],['بطاطس مقرمشة',900,'الجوانب'],['ليمون بالنعناع',1200,'المشروبات']]},cafe:{name:'كوفي مزاج',summary:'مثال لمنيو مقهى',primary:'#513826',accent:'#e5bf91',items:[['لاتيه',1600,'القهوة'],['كيك التمر',1900,'الحلى']]},compact:{name:'فطور الحي',summary:'مثال لقائمة سريعة من دون صور',primary:'#24514d',accent:'#bde6b5',items:[['ساندويتش بيض',700,'الفطور'],['شاي أحمر',400,'المشروبات']]}};
+const examples={meals:{name:'مطعم لقمة',summary:'مثال لمنيو مطعم الوجبات',items:[['برغر كلاسيك',2400,'الوجبات'],['بطاطس مقرمشة',900,'الجوانب'],['ليمون بالنعناع',1200,'المشروبات']]},cafe:{name:'كوفي مزاج',summary:'مثال لمنيو مقهى',primary:'#51295e',accent:'#ecd4f5',items:[['لاتيه',1600,'القهوة'],['كيك التمر',1900,'الحلى']]},compact:{name:'فطور الحي',summary:'مثال لقائمة سريعة من دون صور',primary:'#151d44',accent:'#d9c6fd',items:[['ساندويتش بيض',700,'الفطور'],['شاي أحمر',400,'المشروبات']]}};
 function sample(k){const x=examples[k];draw(el('exampleMenu'),{...blank(),...x,theme:k,items:x.items.map(([name,price,category],i)=>({id:String(i),name,price,category,qty:null}))})}
 document.querySelectorAll('.sample[data-template]').forEach(b=>b.onclick=()=>sample(b.dataset.template));
 function copyValues(){for(const f of fields)el(f).value=menu[f==='restaurant'?'name':f];}
