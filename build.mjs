@@ -1,0 +1,10 @@
+import {readFileSync as read, writeFileSync as put} from 'node:fs';
+const load=f=>read(new URL(f,import.meta.url),'utf8');
+const source=load('design.html'), hero=source.match(/<section class="hero">[\s\S]*?<\/section>/)?.[0];
+if(!hero)throw Error('Missing landing-page design');
+const base=source.split('<body>')[0];
+const app=load('app.html').replace('{{HERO}}',hero.replace('href="#studio"','href="/studio"').replace('href="#preview"','href="#examples"'));
+const top=source.split('<body>')[1].split('<main ')[0].replace('href="#how"','href="/#how"').replace('href="#studio"','href="/studio"').replace('<div class="brand">','<a style="text-decoration:none" href="/" class="brand">').replace('منيو الذات</div><nav','منيو الذات</a><nav');
+const html='<!doctype html>\n<html lang="ar" dir="rtl"><head>'+base.split('<html lang="ar" dir="rtl">')[1]+'</head><body>'+top+'<main class="wrap">'+app+'</main><footer class="foot wrap">منيو الذات · منصة منيو المطاعم</footer><script>'+load('qrcode.js')+'\n'+load('client.js')+'</script></body></html>';
+put(new URL('worker.mjs',import.meta.url),'const PAGE='+JSON.stringify(html)+';\nconst SCHEMA='+JSON.stringify(load('schema.sql'))+';\n'+load('storage.mjs')+'\n'+load('runtime.mjs'));
+put(new URL('landing.html',import.meta.url),html);
