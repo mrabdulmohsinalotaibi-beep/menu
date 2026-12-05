@@ -153,7 +153,8 @@ async function studio(){
  for(const id of saveButtons)el(id).disabled=suspended&&!manage;
  if(suspended)setNotice('editorNotice',manage?'المتجر موقوف. لن يظهر للعملاء حتى تعيد تفعيله من لوحة الإدارة.':'المتجر موقوف من الإدارة.',true);
 }
-el('logout').onclick=async()=>{try{await api('auth/logout',{});location.href='/'}catch(e){setNotice('editorNotice',e.message,true)}};
+function logOut(notice){return async()=>{try{await api('auth/logout',{});location.href='/'}catch(e){setNotice(notice,e.message,true)}}}
+el('logout').onclick=logOut('editorNotice');el('adminLogout').onclick=logOut('adminStatus');
 const roleName={owner:'مالك المنصة',full:'مدير مفوّض بصلاحيات كاملة',operator:'مدير متاجر',reader:'اطلاع فقط'};
 const readableEvent={store_import:'استورد متجرًا كمسودة',store_create:'أنشأ متجرًا',store_save:'عدّل المسودة',store_publish:'نشر قائمة الطعام',store_unpublish:'أوقف نشر قائمة الطعام',store_suspend:'أوقف المتجر',store_resume:'أعاد تفعيل المتجر',staff_operator:'منح صلاحية مدير متاجر',staff_reader:'منح صلاحية الاطلاع',staff_remove:'نقل صلاحية إدارية إلى السلة',staff_full:'فوّض مديرًا بصلاحيات كاملة',trash_store:'نقل متجرًا إلى السلة',trash_account:'نقل حسابًا إلى السلة',restore_store:'استرجع متجرًا',restore_account:'استرجع حسابًا',restore_product:'استرجع صنفًا',restore_staff:'استرجع صلاحية إدارية'};
 let adminRole='',platformOwnerEmail='',activePane='stores',storeQuery='',statusQuery='',accountQuery='',requestSeq=0;
