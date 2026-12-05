@@ -169,16 +169,18 @@ el('confirmLineForm').onsubmit=e=>{e.preventDefault();const i=menu.items.find(i=
  const previous=confirmedLines.get(i.id),next=(previous?.qty||0)+q;
  if(next>99||(i.qty!==null&&next>i.qty))return contactPdfMessage('الكمية أكبر من المتاح لهذا الصنف.',true);
  confirmedLines.set(i.id,{name:i.name,price:i.price,qty:next});invalidateConfirmation();renderConfirmationLines();contactPdfMessage('أضيف الصنف إلى التأكيد.');};
-el('confirmBuyer').addEventListener('input',()=>{invalidateConfirmation();contactPdfMessage('');});
+for(const id of ['confirmBuyer','confirmPickupTime'])for(const event of ['input','change'])el(id).addEventListener(event,()=>{invalidateConfirmation();contactPdfMessage('');});
 el('confirmForm').onsubmit=async e=>{
  e.preventDefault();if(confirmationBusy||!confirmedLines.size)return;
  const store=el('restaurant').value.trim();
  if(!store)return contactPdfMessage('اكتب اسم المطعم في بيانات المتجر أولًا.',true);
+ const pickupInput=el('confirmPickupTime'),pickupAt=confirmationPickupTime(pickupInput.value);
+ if(pickupInput.validity.badInput||(pickupInput.value&&pickupAt===null))return contactPdfMessage('راجع تاريخ ووقت الاستلام.',true);
  const items=Array.from(confirmedLines.values(),i=>({...i}));
  const ref='MN-'+crypto.randomUUID().slice(0,12).replace(/-/g,'').toUpperCase();
  invalidateConfirmation();const current=confirmationVersion;confirmationBusy=true;renderConfirmationLines();contactPdfMessage('جاري تجهيز ملف التأكيد…');
  try{
-  const blob=await renderConfirmation({store,ref,at:Date.now(),items,buyer:el('confirmBuyer').value.trim()});
+  const blob=await renderConfirmation({store,ref,at:Date.now(),items,pickupAt,buyer:el('confirmBuyer').value.trim()});
   if(current!==confirmationVersion)return;
   confirmationFile=new File([blob],ref+'.pdf',{type:'application/pdf'});
   confirmationUrl=URL.createObjectURL(confirmationFile);

@@ -20,10 +20,17 @@ function confirmationPdfBytes(pages){
 function confirmationMoney(cents){
  return new Intl.NumberFormat('ar-SA',{minimumFractionDigits:2,maximumFractionDigits:2}).format(cents/100)+' ر.س';
 }
+function confirmationPickupTime(value){
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return null;
+ const wall=Date.parse(value+':00Z');
+ if(!Number.isFinite(wall)||new Date(wall).toISOString().slice(0,16)!==value)return null;
+ return wall-3*60*60*1000; // The merchant enters Saudi local time (UTC+03:00).
+}
 async function renderConfirmation(order){
  if(document.fonts){try{await document.fonts.load('700 36px Cairo','تأكيد الطلب تفاصيل المنتجات');await document.fonts.load('400 28px Cairo','تفاصيل الطلب');}catch{}}
  const pageSize=11,count=Math.ceil(order.items.length/pageSize),total=order.items.reduce((sum,i)=>sum+i.price*i.qty,0);
- const when=new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(order.at));
+ const saudiDate=new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Riyadh'});
+ const when=saudiDate.format(order.at),pickup=Number.isFinite(order.pickupAt)?saudiDate.format(order.pickupAt):'';
  const ar=new Intl.NumberFormat('ar-SA');
  const pages=[];
  for(let p=0;p<count;p++){
@@ -39,11 +46,12 @@ async function renderConfirmation(order){
   line(order.store,1155,87,34,700,'#e9c9f6','right',1069);
   line('تأكيد طلب استلام',1155,165,57,900,'#fff');
   line('اعتمده التاجر',1155,222,27,600,'#f4dcea');
-  rect(74,315,1092,185,'#f8f3fc');
+  rect(74,315,1092,pickup?210:185,'#f8f3fc');
   line('مرجع الطلب',1140,360,23,600,'#624b7b');line(order.ref,1140,411,31,800);
   line('التاريخ (توقيت السعودية)',625,360,23,600,'#624b7b');line(when,625,411,27,700);
   line('طريقة الاستلام: من المطعم',1140,467,24,700);
   if(order.buyer)line('اسم العميل: '+order.buyer,625,467,24,500,'#241c33','right',520);
+  if(pickup)line('موعد الاستلام: '+pickup,1140,505,24,700,'#51356c');
   rect(74,537,1092,55,'#efe5f7');
   line('الصنف',1137,575,24,800);line('الكمية',535,575,24,800,'#241c33','center');line('سعر الوحدة',347,575,24,800,'#241c33','center');line('المجموع',103,575,24,800,'#241c33','left');
   for(const [n,i] of order.items.slice(p*pageSize,(p+1)*pageSize).entries()){

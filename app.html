@@ -49,7 +49,7 @@
  <h3 id="confirmHeading">تأكيد طلب استلام</h3><p class="quiet">اختر الأصناف التي وافقت عليها. الملف يُنشأ على جهازك ولا يسجل دفعة أو يرسل شيئًا تلقائيًا.</p><p class="well"><strong>الاستلام من المطعم فقط</strong></p>
  <form class="confirm-fields" id="confirmLineForm"><div><label for="confirmProduct">الصنف</label><select id="confirmProduct" required></select></div><div><label for="confirmQty">الكمية</label><input id="confirmQty" type="number" min="1" max="99" step="1" value="1" required inputmode="numeric"></div><button class="mini" type="submit">أضف للطلب</button></form>
  <div id="confirmLines"></div>
- <form id="confirmForm"><div><label for="confirmBuyer">اسم العميل (اختياري)</label><input id="confirmBuyer" maxlength="45" autocomplete="off"></div>
+ <form id="confirmForm"><div class="fields"><div><label for="confirmBuyer">اسم العميل (اختياري)</label><input id="confirmBuyer" maxlength="45" autocomplete="off"></div><div><label for="confirmPickupTime">موعد الاستلام (اختياري)</label><input id="confirmPickupTime" type="datetime-local" dir="ltr" aria-describedby="pickupTimeNote"><small id="pickupTimeNote" class="quiet">بتوقيت السعودية. اتركه فارغًا إذا لم تحدد الموعد.</small></div></div>
  <p class="well" id="confirmTotal">الإجمالي: ٠ ر.س</p>
  <div class="actions"><button type="submit" class="btn dark" id="confirmApprove">اعتمد وجهّز PDF</button><a class="mini confirm-download" id="confirmDownload" hidden>نزّل PDF</a><button type="button" class="mini" id="confirmShare" hidden>مشاركة PDF إلى واتساب العادي</button></div>
  <p class="msg" id="confirmStatus" role="status"></p>
