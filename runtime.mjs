@@ -9,7 +9,8 @@ const clean=(s,n)=>typeof s==='string'?s.trim().slice(0,n):'';
 const keyRE=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const fixed=new Set(['api','studio','admin','cdn-cgi','login','assets','robots','favicon','support','www']);
 const ownerAddress=e=>clean(e.OWNER_EMAIL||e.MANAGER_EMAIL,254).toLowerCase();
-const ready=e=>Boolean(e.OTP_SECRET&&e.MAIL_FROM&&(e.EMAIL||e.RESEND_API_KEY));
+const authMode=e=>e.AUTH_MODE==='public'?'public':e.AUTH_MODE==='pilot'&&ownerAddress(e)?'pilot':'closed';
+const ready=e=>Boolean(authMode(e)!=='closed'&&e.OTP_SECRET&&e.MAIL_FROM&&(e.EMAIL||e.RESEND_API_KEY));
 const numberRE=/^9665\d{8}$/;
 function phone(s){s=clean(s,30).replace(/[\s()+-]/g,'');return s.replace(/^00966/,'966').replace(/^05/,'9665')}
 function image(s){return typeof s==='string'&&s.length<=70000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)?s:''}
@@ -36,7 +37,7 @@ function cookie(token,age){return '__Host-menu='+token+'; Path=/; Max-Age='+age+
 async function session(r,e,now){const t=r.headers.get('cookie')?.match(/(?:^|;\s*)__Host-menu=([a-f0-9]{64})(?:;|$)/)?.[1];if(!t)return null;const hash=await digest(t), s=await stmt(e,'SELECT email FROM sessions WHERE token=? AND expires>?',hash,now).first();return s?{email:s.email,hash}:null}
 async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000);
  if(r.method==='POST'&&r.headers.get('origin')!==u.origin)fail('افتح منيو الذات مباشرة وحاول مرة ثانية.',403);
- if(r.method==='GET'&&p==='/api/status')return J({emailConfigured:ready(e)});
+ if(r.method==='GET'&&p==='/api/status')return J({emailConfigured:ready(e),registrationOpen:ready(e)&&authMode(e)==='public'});
  if(r.method==='GET'&&p.startsWith('/api/menu/')){
   const slug=p.split('/')[3];if(!keyRE.test(slug??'')||p.split('/').length!==4)fail('قائمة الطعام غير متاحة.',404);
   const x=await stmt(e,'SELECT live FROM shops WHERE slug=? AND suspended=0 AND live IS NOT NULL AND '+activeShopClause,slug).first();
@@ -45,7 +46,9 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
  }
  if(r.method==='POST'&&p.startsWith('/api/auth/')&&p!=='/api/auth/logout'){
   if(!ready(e))fail('خدمة إرسال الرموز لم تُفعّل بعد. لا تحتاج ترسل معلوماتك الآن.',503);
-  const d=await data(r,2048),to=emailOf(d.email),ip=r.headers.get('CF-Connecting-IP')||'unknown',eh=await sign(e.OTP_SECRET,'mail:'+to),ih=await sign(e.OTP_SECRET,'ip:'+ip);
+  const d=await data(r,2048),to=emailOf(d.email);
+  if(authMode(e)==='pilot'&&to!==ownerAddress(e))fail('التسجيل العام غير متاح حاليًا.',403);
+  const ip=r.headers.get('CF-Connecting-IP')||'unknown',eh=await sign(e.OTP_SECRET,'mail:'+to),ih=await sign(e.OTP_SECRET,'ip:'+ip);
   if(p==='/api/auth/request'){
     await limit(e,'send-ip:'+ih,12,3600,now);await limit(e,'send-email:'+eh,4,3600,now);await limit(e,'send-total',100,86400,now);
     const code=generateCode(),h=await sign(e.OTP_SECRET,'otp:'+eh+':'+code);

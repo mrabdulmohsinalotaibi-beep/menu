@@ -82,7 +82,7 @@ el('authForm').onsubmit=async e=>{e.preventDefault();el('authGo').disabled=true;
 async function studio(){
  let d;
  try{d=await api('me')}
- catch(e){el('authForm').hidden=false;el('editor').hidden=true;try{const x=await api('status');el('authGo').disabled=!x.emailConfigured;if(!x.emailConfigured)setNotice('loginNotice','إرسال رموز التحقق غير مفعّل حاليًا. جرّب أمثلة قائمة الطعام من الصفحة الرئيسية.',true)}catch(err){setNotice('loginNotice',err.message,true)}return}
+ catch(e){el('authForm').hidden=false;el('editor').hidden=true;try{const x=await api('status');el('authGo').disabled=!x.emailConfigured;if(!x.emailConfigured)setNotice('loginNotice','إرسال رموز التحقق غير مفعّل حاليًا. جرّب أمثلة قائمة الطعام من الصفحة الرئيسية.',true);else if(x.registrationOpen===false)setNotice('loginNotice','الدخول حاليًا للمالك فقط ضمن الاختبار. التسجيل العام غير متاح بعد.')}catch(err){setNotice('loginNotice',err.message,true)}return}
  if(requestedManage){
    if(!['owner','full','operator'].includes(d.role)){location.replace('/admin');return}
    manage=requestedManage;
