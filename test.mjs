@@ -22,6 +22,8 @@ const home=await worker.fetch(new Request('https://menu.athat.app/'),env,ctx);
 const html=await home.text();
 for(const label of ['أنشئ قائمة الطعام','تسجيل الدخول','انشر قائمة الطعام','منيو الذات'])assert.ok(html.includes(label),label);
 assert.ok(!html.includes('منيوك'));
+assert.match(html,/<section id="privatePreview" class="page">/);
+assert.match(html,/<a class="btn dark" id="previewEdit">تعديل القائمة<\/a>/);
 assert.match(html,/<a class="nav-login" href="\/studio">تسجيل الدخول<\/a>/);
 const signInClient=readFileSync('client.js','utf8'),routeSignIn=runInNewContext(signInClient.slice(signInClient.indexOf('function loginDestination'),signInClient.indexOf('const fields='))+';loginDestination');
 assert.equal(routeSignIn({role:'owner',admin:true},false,false,false),'/admin');

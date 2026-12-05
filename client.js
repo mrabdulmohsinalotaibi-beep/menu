@@ -41,6 +41,7 @@ function draw(target,d,real=false,cart=new Map()){
 const examples={meals:{name:'مطعم لقمة',summary:'مثال لقائمة طعام مطعم وجبات',items:[['برغر كلاسيك',2400,'الوجبات'],['بطاطس مقرمشة',900,'الجوانب'],['ليمون بالنعناع',1200,'المشروبات']]},cafe:{name:'كوفي مزاج',summary:'مثال لقائمة طعام مقهى',primary:'#51295e',accent:'#ecd4f5',items:[['لاتيه',1600,'القهوة'],['كيك التمر',1900,'الحلى']]},compact:{name:'فطور الحي',summary:'مثال لقائمة سريعة من دون صور',primary:'#151d44',accent:'#d9c6fd',items:[['ساندويتش بيض',700,'الفطور'],['شاي أحمر',400,'المشروبات']]}};
 function sample(k){const x=examples[k];draw(el('exampleMenu'),{...blank(),...x,theme:k,items:x.items.map(([name,price,category],i)=>({id:String(i),name,price,category,qty:null}))})}
 document.querySelectorAll('.sample[data-template]').forEach(b=>b.onclick=()=>sample(b.dataset.template));
+function managedMenuUrl(id,previewMode=false){return '/studio?manage='+encodeURIComponent(id)+(previewMode?'&view=preview':'')}
 function copyValues(){for(const f of fields)el(f).value=menu[f==='restaurant'?'name':f];for(const n of ['logo','cover'])loadedStatus(n,menu[n]);}
 function read(){for(const f of fields)menu[f==='restaurant'?'name':f]=el(f).value.trim();menu.wa=num(menu.wa);}
 function preview(){draw(el('preview'),menu);}
@@ -49,7 +50,7 @@ function itemRows(){
  for(const item of menu.items){const row=make('div',null,'listdata'),buttons=make('div',null,'controls');
   row.append(make('strong',item.name+' · '+money(item.price)+(item.hidden?' · مخفي':'')));
   buttons.append(btn('عدّل',()=>{photoJobs.delete('dishPhoto');editing=item.id;imageData=item.image;loadedStatus('dishPhoto',imageData);for(const [f,v] of Object.entries({product:item.name,price:item.price/100,category:item.category,qty:item.qty??'',desc:item.description}))el(f).value=v;el('dishPhoto').value='';el('addItem').textContent='احفظ تعديل الصنف';el('cancelEdit').hidden=false;el('product').focus()}),btn(item.hidden?'أظهر':'أخفِ',()=>{item.hidden=!item.hidden;changed('تغيّر ظهور الصنف في المسودة.');}),btn('احذف',()=>{removed.push(item);menu.items=menu.items.filter(x=>x.id!==item.id);if(editing===item.id)resetItem();changed('أزلت الصنف من المسودة. تقدر تتراجع الآن، وبعد الحفظ ستجده في السلة إذا كان محفوظًا من قبل.')}));row.append(buttons);list.append(row)}
- el('itemTitle').textContent=menu.items.length?'أضف صنفًا':'أضف أول صنف';
+ el('itemTitle').textContent=menu.items.length?'أضف صنفًا':'أضف أول صنف';el('itemsJump').textContent='تعديل الأصناف ('+nf.format(menu.items.length)+')';
  const undo=el('pendingRemoved');undo.replaceChildren();
  for(const i of removed){const row=make('div',null,'listdata');row.append(make('p',i.name+' · أزيل من المسودة','quiet'),btn('تراجع',()=>{if(menu.items.length>=maxItems){setNotice('editorNotice','لا توجد مساحة لصنف إضافي.',true);return}removed=removed.filter(x=>x.id!==i.id);menu.items.push(i);changed('رجع الصنف إلى المسودة.')}));undo.append(row)}
 }
@@ -133,7 +134,7 @@ async function studio(){
  const target=loginDestination(d,adminEntry,!!requestedManage,query.get('workspace')==='store');
  if(target){location.replace(target);return}
  if(requestedManage){
-   if(!['owner','full','operator'].includes(d.role)){location.replace('/admin');return}
+   if(!['owner','full','operator'].includes(d.role)){el('authForm').hidden=true;el('editor').hidden=true;el('manageLoadMessage').textContent='هذا الرابط مخصص لإدارة المتاجر. ادخل بالحساب الذي لديه صلاحية إدارة هذا المتجر.';el('manageLoadError').hidden=false;return}
    manage=requestedManage;
    el('adminEditing').hidden=false;el('ownerField').hidden=manage!=='new';
    el('editingOwner').required=manage==='new';
@@ -141,8 +142,21 @@ async function studio(){
      el('adminEditingLabel').textContent='إنشاء متجر لصاحب بريد آخر';
      d={...d,menu:blank(),live:false,suspended:false};
    }else{
-     try{const x=await api('admin/shop?id='+encodeURIComponent(manage));el('adminEditingLabel').textContent=x.managed?'تعديل متجر تديره المنصة':'تعديل متجر بالنيابة عن '+x.owner;d={...d,...x}}
-     catch(e){el('authForm').hidden=false;el('email').hidden=true;el('authGo').hidden=true;setNotice('loginNotice',e.message,true);el('authForm').append(adminLink('رجوع للوحة الإدارة','/admin'));return}
+     try{
+       const x=await api('admin/shop?id='+encodeURIComponent(manage));
+       if(query.get('view')==='preview'){
+         el('authForm').hidden=true;
+         el('previewEdit').href=managedMenuUrl(manage);
+         show('privatePreview');
+         draw(el('draftCustomerMenu'),x.menu);
+         return;
+       }
+       el('adminEditingLabel').textContent=x.managed?'تعديل متجر تديره المنصة':'تعديل متجر بالنيابة عن '+x.owner;d={...d,...x};
+       el('editorTitle').textContent='تعديل قائمة طعام '+x.menu.name;
+       el('editorDraftLabel').hidden=false;
+       el('editorDraftLabel').textContent=x.live?'أنت تعدّل مسودة مستقلة عن النسخة المنشورة.':'القائمة مسودة خاصة. تقدر تعدّلها بدون نشر.';
+       el('editorJump').hidden=false;
+     }catch(e){el('authForm').hidden=true;el('editor').hidden=true;el('manageLoadMessage').textContent='تعذّر فتح قائمة المتجر. '+e.message;el('manageLoadError').hidden=false;return}
    }
  }
  maxItems=d.itemLimit||18;menu=d.menu||blank();live=d.live;suspended=d.suspended;myShop=d.shopId||'';storeTrashed=!manage&&d.storeTrashed;copyValues();changed();share();el('authForm').hidden=true;el('editor').hidden=false;el('adminLink').hidden=!d.admin;el('adminLink').className='mini';
@@ -177,7 +191,7 @@ async function admin(after=''){
      row.append(make('strong',x.name||x.slug),make('p',x.slug+' · '+(x.managed?'تديره المنصة · ':x.owner?x.owner+' · ':'')+(x.suspended?'متجر موقوف':x.live?'منشور':'مسودة'),'quiet'));
      if(x.live&&!x.suspended)controls.append(adminLink('افتح القائمة','/'+x.slug));
      if(canManage()){
-       controls.append(adminLink('عدّل المتجر','/studio?manage='+encodeURIComponent(x.id)));
+       controls.append(adminLink('معاينة القائمة',managedMenuUrl(x.id,true)),adminLink('تعديل القائمة',managedMenuUrl(x.id)));
        controls.append(btn('انقل للسلة',async()=>{if(!confirm('نقل متجر «'+(x.name||x.slug)+'» للسلة؟ سيختفي رابطه ويمكن استرجاعه.'))return;try{await api('trash',{action:'trash_store',id:x.id});await admin();adminNote('نُقل المتجر إلى السلة.')}catch(e){adminNote(e.message,true)}}));
        controls.append(btn(x.suspended?'فعّل المتجر':'أوقف المتجر',async()=>{
           if(!confirm(x.suspended?'تفعيل المتجر ورابطه إذا كان منشورًا؟':'إيقاف المتجر وإخفاء الرابط؟'))return;
