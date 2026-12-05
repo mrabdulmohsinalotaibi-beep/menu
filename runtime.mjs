@@ -233,6 +233,12 @@ async function saveShop(e, account, b, now, actor='', expectedId='', createOnly=
    const state=await stmt(e,'SELECT live IS NOT NULL AS live,suspended FROM shops WHERE owner=?',account).first();
    return {id,menu:m,live:!!state?.live,suspended:!!state?.suspended,itemLimit:limit};
 }
+// Standalone menus must not render platform navigation, even before scripts load.
+const STORE_PAGE=PAGE.replace('<body>','<body class="store-page">')
+ .replace(/<!-- platform-(nav|footer) -->[\s\S]*?<!-- \/platform-\1 -->/g,'')
+ .replace('<meta name="theme-color" content="#151d44">','<meta name="theme-color" content="#ffffff">')
+ .replace('<title>منيو الذات | قائمة طعام مطعمك على الجوال</title>','<title>قائمة الطعام</title>')
+ .replace('<link rel="icon" type="image/png" href="/brand/menu.png">','');
 export default {async fetch(r,e,ctx){const u=new URL(r.url);
  try{if(!e.DB&&e.STORE)e={...e,DB:bindStorage(e)};if(u.pathname.startsWith('/api/')){if(!['GET','POST'].includes(r.method))fail('الطريقة غير متاحة.',405);return await api(r,e,ctx,u)}
  if(r.method!=='GET'&&r.method!=='HEAD')return new Response(null,{status:405});
@@ -243,6 +249,6 @@ export default {async fetch(r,e,ctx){const u=new URL(r.url);
  }
  if(u.pathname==='/robots.txt')return new Response('User-agent: *\nDisallow: /studio\nDisallow: /admin\nDisallow: /api/\n',{headers:{'content-type':'text/plain'}});
  const privateView=/^\/preview\/[a-z0-9-]{3,50}\/?$/.test(u.pathname);
- if(privateView||u.pathname==='/'||u.pathname==='/studio'||u.pathname==='/admin'||/^\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(u.pathname))return new Response(r.method==='HEAD'?null:PAGE,{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'no-referrer',...(privateView?{'x-robots-tag':'noindex, nofollow'}:{}),'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+ if(privateView||u.pathname==='/'||u.pathname==='/studio'||u.pathname==='/admin'||/^\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(u.pathname))return new Response(r.method==='HEAD'?null:(privateView||!['/','/studio','/admin'].includes(u.pathname)?STORE_PAGE:PAGE),{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'no-referrer',...(privateView?{'x-robots-tag':'noindex, nofollow'}:{}),'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
  return new Response('Not found',{status:404});
  }catch(err){return J({error:err?.status?err.error:'صار خطأ مؤقت. حاول مرة ثانية.'},err?.status??500)} }};

@@ -165,3 +165,34 @@ body.platform-landing{background:#f8f6fc}
 #handoffBox{margin-block:12px;padding:8px 10px;border:1px solid #d7c7e7;border-radius:10px;background:#fff}
 #handoffBox summary{min-height:36px;cursor:pointer;font-weight:800;align-content:center}
 #handoffStore,#copyHandoff{margin-block:8px 4px;min-height:44px}
+
+/* A merchant page owns its visual identity. Platform attribution is footer-only. */
+.store-credit{display:none}
+body.store-page{background:#f7f7f5;color:#201e1c;--ink:#201e1c;--muted:#5f5a54;--line:#e3e0db}
+.store-page>.top,.store-page>.foot{display:none}
+.store-page>main.wrap{inline-size:min(860px,calc(100% - clamp(20px,5vw,48px)));margin-inline:auto;padding-block:clamp(10px,3.2vw,24px) 0}
+.store-page .publicwrap{inline-size:100%;min-inline-size:0}
+.store-page>.store-credit{display:flex;justify-content:center;align-items:center;gap:6px;margin:18px auto 0;padding:7px 8px calc(14px + env(safe-area-inset-bottom));color:#69645e;font-size:11px;line-height:1.35}
+.store-credit small{font-size:inherit}
+.store-credit img{inline-size:21px;block-size:21px;object-fit:contain}
+.visible-menu.customer-menu{grid-template-columns:minmax(0,1fr);min-inline-size:0;max-inline-size:100%;overflow:visible;overflow:clip;gap:0;background:#fff}
+.customer-menu>.banner,.customer-menu>.independent-tools,.customer-menu>.menuitems,.customer-menu>.cartstrip{min-inline-size:0;max-inline-size:100%}
+.customer-menu .banner{padding:clamp(16px,4.5vw,32px);overflow-wrap:anywhere}
+.customer-menu .banner .coverpic{width:100%;height:clamp(128px,27vw,225px);margin:0 0 12px;border-radius:10px}
+.customer-menu .banner h1,.customer-menu .banner h2{margin:0 0 5px;font-size:clamp(1.4rem,5vw,2.45rem);line-height:1.36}
+.customer-menu .banner p{opacity:1;font-size:.92rem;line-height:1.55}
+.customer-menu .independent-tools,.customer-menu .menuitems{padding-inline:clamp(10px,3vw,24px)}
+.customer-menu .independent-tools input{display:block;inline-size:100%;max-inline-size:100%;min-inline-size:0}
+.customer-menu .independent-chips{inline-size:100%;min-inline-size:0;max-inline-size:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+.customer-menu .independent-chip{max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.customer-menu .menucards{min-inline-size:0}
+.customer-menu .dish{color:#201e1c;min-inline-size:0}
+.customer-menu .dish-text-only{grid-template-columns:minmax(0,1fr) auto}
+.customer-menu .dish .ctaDish{min-inline-size:0}
+.customer-menu .cartstrip{background:#fff;border-color:#e3e0db;padding-bottom:max(12px,env(safe-area-inset-bottom));box-shadow:0 -5px 18px #211b1412}
+.customer-menu .cartstrip.cart-empty{position:static;box-shadow:none}
+@media(max-width:600px){
+ .customer-menu .menucards{grid-template-columns:minmax(0,1fr)}
+ .customer-menu .dish h4{overflow-wrap:anywhere}
+ .customer-menu .dish .price{font-size:.88rem}
+}

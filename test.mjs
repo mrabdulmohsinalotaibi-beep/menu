@@ -77,6 +77,14 @@ assert.match(html,/<a id="previewEdit">الرجوع للتعديل<\/a>/);
 const standalonePage=await worker.fetch(new Request('https://menu.athat.app/preview/managed-view-test'),env,ctx);
 assert.equal(standalonePage.status,200);
 assert.equal(standalonePage.headers.get('x-robots-tag'),'noindex, nofollow');
+assert.match(html,/<body><!-- platform-nav -->/);
+assert.match(html,/<a class="nav-login" href="\/studio">/);
+for(const path of ['/preview/managed-view-test','/merchant-menu']){
+ const page=await worker.fetch(new Request('https://menu.athat.app'+path),env,ctx),standalone=await page.text();
+ assert.match(standalone,/<body class="store-page">\s*<main/);
+ assert.doesNotMatch(standalone,/<header class="top wrap">|class="nav-login"|<link rel="icon"[^>]*\/brand\/menu\.png/);
+ assert.match(standalone,/<footer class="store-credit"[^>]*><img[^>]*\/brand\/menu\.png[^>]*><small>جميع الحقوق محفوظة · منيو الذات/);
+}
 assert.equal(home.headers.get('x-robots-tag'),null);
 assert.equal((await req('/api/admin/shop?id=managed-view-test'))[0],401);
 assert.match(html,/<a class="nav-login" href="\/studio">تسجيل الدخول<\/a>/);
