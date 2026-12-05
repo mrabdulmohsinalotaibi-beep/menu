@@ -218,3 +218,17 @@ body.store-page{background:#f7f7f5;color:#201e1c;--ink:#201e1c;--muted:#5f5a54;-
 .visible-menu .basket-result{margin:6px 0;max-height:22vh;overflow:auto;white-space:pre-line;overflow-wrap:anywhere}
 .visible-menu .basket-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
 .store-page .customer-menu .cartstrip{position:sticky;bottom:0;padding-bottom:env(safe-area-inset-bottom);z-index:1}
+
+.saddah-shortcut{margin-block:14px;padding:10px 14px;border:1px solid #dfd2ee;border-radius:14px;background:#faf7ff}
+.saddah-shortcut>summary{cursor:pointer;min-height:46px;display:flex;align-items:center;gap:10px;list-style:none}
+.saddah-shortcut>summary::-webkit-details-marker{display:none}
+.saddah-shortcut>summary::after{content:"+";margin-inline-start:auto;color:#52368a;font-weight:800}
+.saddah-shortcut[open]>summary::after{content:"−"}
+.saddah-shortcut>summary strong,.saddah-shortcut>summary small{display:block;line-height:1.35}
+.saddah-shortcut>summary small{color:#5f4f71;font-size:.82rem}
+.saddah-mark{display:grid;place-items:center;inline-size:36px;block-size:36px;border-radius:10px;background:#51368a;color:#fff;font-weight:800}
+.saddah-shortcut form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin-block:8px}
+.saddah-shortcut button{min-height:44px}
+.saddah-shortcut .msg:empty{display:none}
+.saddah-shortcut textarea{width:100%;max-width:100%;resize:vertical;font:inherit}
+@media(max-width:540px){.saddah-shortcut form{grid-template-columns:minmax(0,1fr)}}

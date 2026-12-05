@@ -384,6 +384,32 @@ el('logout').onclick=logOut('editorNotice');el('adminLogout').onclick=logOut('ad
 const roleName={owner:'مالك المنصة',full:'مدير مفوّض بصلاحيات كاملة',operator:'مدير متاجر',reader:'اطلاع فقط'};
 const readableEvent={store_handoff:'سلّم متجرًا للتاجر',store_import:'استورد متجرًا كمسودة',store_create:'أنشأ متجرًا',store_save:'عدّل المسودة',store_publish:'نشر قائمة الطعام',store_unpublish:'أوقف نشر قائمة الطعام',store_suspend:'أوقف المتجر',store_resume:'أعاد تفعيل المتجر',staff_operator:'منح صلاحية مدير متاجر',staff_reader:'منح صلاحية الاطلاع',staff_remove:'نقل صلاحية إدارية إلى السلة',staff_full:'فوّض مديرًا بصلاحيات كاملة',trash_store:'نقل متجرًا إلى السلة',trash_account:'نقل حسابًا إلى السلة',restore_store:'استرجع متجرًا',restore_account:'استرجع حسابًا',restore_product:'استرجع صنفًا',restore_staff:'استرجع صلاحية إدارية'};
 let adminRole='',platformOwnerEmail='',activePane='stores',storeQuery='',statusQuery='',accountQuery='',requestSeq=0;
+function saddahStoreBrief(input){
+ const raw=input.trim();
+ if(!raw||raw.length>2048||!/^https:\/\//i.test(raw)||/[\s\u0000-\u001f]/.test(raw))return '';
+ let source;
+ try{source=new URL(raw);}catch{return '';}
+ if(source.protocol!=='https:'||!source.hostname.includes('.')||source.username||source.password)return '';
+ return 'يا سدّاح، جهّز لي مسودة متجر على منيو الذات من هذا الرابط العام:\n'+source.href+'\n\nرتّب الأقسام والأصناف والأسعار المؤكدة، ونبّهني لأي شيء ناقص. لا تنشر المتجر أو تتواصل مع المطعم قبل موافقتي.';
+}
+el('saddahSource').addEventListener('input',()=>{
+ el('saddahBriefOut').hidden=true;el('saddahBrief').value='';setNotice('saddahBriefStatus','');
+});
+el('saddahBriefForm').onsubmit=async e=>{
+ e.preventDefault();if(adminRole!=='owner')return;
+ const source=el('saddahSource'),output=el('saddahBrief'),brief=saddahStoreBrief(source.value);
+ if(!brief){setNotice('saddahBriefStatus','أدخل رابطًا عامًا يبدأ بـ https://.',true);source.focus();return;}
+ output.value=brief;el('saddahBriefOut').hidden=false;
+ try{
+  await navigator.clipboard.writeText(brief);
+  if(output.value===brief)setNotice('saddahBriefStatus','تم نسخ الطلب. الصقه في محادثتك مع سدّاح.');
+ }catch{
+  if(output.value!==brief)return;
+  output.focus();output.select();
+  setNotice('saddahBriefStatus','الطلب جاهز. انسخه من الحقل والصقه في محادثتك مع سدّاح.');
+ }
+};
+
 const fullManage=()=>['owner','full'].includes(adminRole), canManage=()=>['owner','full','operator'].includes(adminRole);
 const adminNote=(s,e=false)=>setNotice('adminStatus',s,e);
 const when=t=>new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(t*1000);
@@ -401,7 +427,7 @@ async function admin(after=''){
  const seq=++requestSeq;
  try{
    const d=await api('admin?'+new URLSearchParams({after,q:storeQuery,status:statusQuery}));if(seq!==requestSeq)return;
-   adminRole=d.role;platformOwnerEmail=d.ownerEmail||platformOwnerEmail;el('adminTools').hidden=false;el('roleBadge').hidden=false;el('roleBadge').textContent=roleName[adminRole]||'';
+   adminRole=d.role;el('saddahShortcut').hidden=adminRole!=='owner';platformOwnerEmail=d.ownerEmail||platformOwnerEmail;el('adminTools').hidden=false;el('roleBadge').hidden=false;el('roleBadge').textContent=roleName[adminRole]||'';
    el('newStore').hidden=!canManage();el('storeSearch').placeholder=canManage()?'الاسم أو الرابط أو البريد':'الاسم أو الرابط';
    for(const b of el('adminTabs').querySelectorAll('button:not([data-admin-tab="stores"])'))b.hidden=b.dataset.adminTab==='trash'?!canManage():!fullManage();
    if(!after)el('adminRows').replaceChildren();

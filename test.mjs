@@ -33,6 +33,14 @@ const pickupSample=pickupText('مطعم الاختبار',[{id:'a',name:'شاو�
 assert.match(pickupSample,/\*طلب استلام من المطعم\*/);
 assert.match(pickupSample,/\*الإجمالي: 79\*/);
 assert.doesNotMatch(pickupSample,/توصيل/);
+assert.match(html,/<details id="saddahShortcut"[^>]* hidden>/);
+assert.match(html,/<input id="saddahSource" type="url"/);
+const saddahBrief=runInNewContext(pickupClient.slice(pickupClient.indexOf('function saddahStoreBrief'),pickupClient.indexOf("el('saddahSource').addEventListener"))+';saddahStoreBrief',{URL});
+const mapsSource='https://maps.app.goo.gl/synthetic-menu';
+assert.ok(saddahBrief(mapsSource).includes(mapsSource));
+assert.ok(saddahBrief(mapsSource).includes('لا تنشر المتجر'));
+for(const invalid of ['','متجر','javascript:alert(1)','http://maps.test/source','https://person:token@maps.test/source','https://maps.test/x\nother'])assert.equal(saddahBrief(invalid),'');
+
 const {cartTotals,cartLimit}=runInNewContext(pickupClient.slice(pickupClient.indexOf('function cartLimit'),pickupClient.indexOf('function draw'))+';({cartTotals,cartLimit})');
 const calculation=cartTotals([{id:'a',price:1890},{id:'b',price:2050},{id:'c',price:200}],new Map([['a',1],['b',1],['c',1],['invisible',40]]));
 assert.equal(calculation.count,3);
