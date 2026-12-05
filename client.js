@@ -34,36 +34,71 @@ function draw(target,d,real=false,cart=new Map()){
 const examples={meals:{name:'مطعم لقمة',summary:'مثال لقائمة طعام مطعم وجبات',items:[['برغر كلاسيك',2400,'الوجبات'],['بطاطس مقرمشة',900,'الجوانب'],['ليمون بالنعناع',1200,'المشروبات']]},cafe:{name:'كوفي مزاج',summary:'مثال لقائمة طعام مقهى',primary:'#51295e',accent:'#ecd4f5',items:[['لاتيه',1600,'القهوة'],['كيك التمر',1900,'الحلى']]},compact:{name:'فطور الحي',summary:'مثال لقائمة سريعة من دون صور',primary:'#151d44',accent:'#d9c6fd',items:[['ساندويتش بيض',700,'الفطور'],['شاي أحمر',400,'المشروبات']]}};
 function sample(k){const x=examples[k];draw(el('exampleMenu'),{...blank(),...x,theme:k,items:x.items.map(([name,price,category],i)=>({id:String(i),name,price,category,qty:null}))})}
 document.querySelectorAll('.sample[data-template]').forEach(b=>b.onclick=()=>sample(b.dataset.template));
-function copyValues(){for(const f of fields)el(f).value=menu[f==='restaurant'?'name':f];}
+function copyValues(){for(const f of fields)el(f).value=menu[f==='restaurant'?'name':f];for(const n of ['logo','cover'])loadedStatus(n,menu[n]);}
 function read(){for(const f of fields)menu[f==='restaurant'?'name':f]=el(f).value.trim();menu.wa=num(menu.wa);}
 function preview(){draw(el('preview'),menu);}
 function itemRows(){
  const list=el('itemList');list.replaceChildren();el('categories').replaceChildren(...[...new Set(menu.items.map(i=>i.category))].map(c=>{const x=make('option');x.value=c;return x;}));
  for(const item of menu.items){const row=make('div',null,'listdata'),buttons=make('div',null,'controls');
   row.append(make('strong',item.name+' · '+money(item.price)+(item.hidden?' · مخفي':'')));
-  buttons.append(btn('عدّل',()=>{editing=item.id;imageData=item.image;for(const [f,v] of Object.entries({product:item.name,price:item.price/100,category:item.category,qty:item.qty??'',desc:item.description}))el(f).value=v;el('dishPhoto').value='';el('addItem').textContent='احفظ تعديل الصنف';el('cancelEdit').hidden=false;el('product').focus()}),btn(item.hidden?'أظهر':'أخفِ',()=>{item.hidden=!item.hidden;changed('تغيّر ظهور الصنف في المسودة.');}),btn('احذف',()=>{removed.push(item);menu.items=menu.items.filter(x=>x.id!==item.id);if(editing===item.id)resetItem();changed('أزلت الصنف من المسودة. تقدر تتراجع الآن، وبعد الحفظ ستجده في السلة إذا كان محفوظًا من قبل.')}));row.append(buttons);list.append(row)}
+  buttons.append(btn('عدّل',()=>{photoJobs.delete('dishPhoto');editing=item.id;imageData=item.image;loadedStatus('dishPhoto',imageData);for(const [f,v] of Object.entries({product:item.name,price:item.price/100,category:item.category,qty:item.qty??'',desc:item.description}))el(f).value=v;el('dishPhoto').value='';el('addItem').textContent='احفظ تعديل الصنف';el('cancelEdit').hidden=false;el('product').focus()}),btn(item.hidden?'أظهر':'أخفِ',()=>{item.hidden=!item.hidden;changed('تغيّر ظهور الصنف في المسودة.');}),btn('احذف',()=>{removed.push(item);menu.items=menu.items.filter(x=>x.id!==item.id);if(editing===item.id)resetItem();changed('أزلت الصنف من المسودة. تقدر تتراجع الآن، وبعد الحفظ ستجده في السلة إذا كان محفوظًا من قبل.')}));row.append(buttons);list.append(row)}
  el('itemTitle').textContent=menu.items.length?'أضف صنفًا':'أضف أول صنف';
  const undo=el('pendingRemoved');undo.replaceChildren();
  for(const i of removed){const row=make('div',null,'listdata');row.append(make('p',i.name+' · أزيل من المسودة','quiet'),btn('تراجع',()=>{if(menu.items.length>=18){setNotice('editorNotice','لا توجد مساحة لصنف إضافي.',true);return}removed=removed.filter(x=>x.id!==i.id);menu.items.push(i);changed('رجع الصنف إلى المسودة.')}));undo.append(row)}
 }
 function changed(s){itemRows();preview();if(s)setNotice('editorNotice',s)}
-function resetItem(){editing=null;imageData='';const cat=el('category').value;el('itemForm').reset();el('category').value=cat;el('addItem').textContent='أضف الصنف';el('cancelEdit').hidden=true}
+function resetItem(){photoJobs.delete('dishPhoto');loadedStatus('dishPhoto','');editing=null;imageData='';const cat=el('category').value;el('itemForm').reset();el('category').value=cat;el('addItem').textContent='أضف الصنف';el('cancelEdit').hidden=true}
 el('cancelEdit').onclick=resetItem;
 el('shopFields').onsubmit=e=>e.preventDefault();
 for(const f of fields){el(f).addEventListener('input',()=>{read();preview()})}
-function shrink(file){return new Promise((resolve,reject)=>{if(!file||file.size>12*1024*1024||!file.type.startsWith('image/'))return reject(Error('اختر صورة أصغر من ١٢ ميغابايت.'));const src=URL.createObjectURL(file),i=new Image();
- i.onerror=()=>{URL.revokeObjectURL(src);reject(Error('تعذّر قراءة الصورة. جرّب JPEG أو PNG.'))};
- i.onload=()=>{try{const c=make('canvas'),ratio=Math.min(1,600/Math.max(i.width,i.height));c.width=Math.max(1,Math.round(i.width*ratio));c.height=Math.max(1,Math.round(i.height*ratio));const draw=c.getContext('2d');draw.drawImage(i,0,0,c.width,c.height);let b=c.toDataURL('image/webp',.73);if(b.length>69000)b=c.toDataURL('image/webp',.46);if(b.length>69000)throw Error('الصورة كبيرة. جرّب صورة أبسط أو أصغر.');resolve(b)}catch(e){reject(e)}finally{URL.revokeObjectURL(src)}};i.src=src;})}
-for(const name of ['logo','cover','dishPhoto']){const f=el(name);f.onchange=async()=>{if(!f.files[0])return;try{const data=await shrink(f.files[0]);if(name==='dishPhoto')imageData=data;else menu[name]=data;changed('أضفت الصورة للمعاينة.')}catch(e){f.value='';setNotice('editorNotice',e.message,true)}}}
-el('removeLogo').onclick=()=>{menu.logo='';el('logo').value='';preview()};el('removeCover').onclick=()=>{menu.cover='';el('cover').value='';preview()};el('removeDish').onclick=()=>{imageData='';el('dishPhoto').value='';setNotice('editorNotice','أزيلت صورة الصنف من النموذج.')};
+const photoJobs=new Map(), photoLabels={logo:'الشعار',cover:'الغلاف',dishPhoto:'صورة الصنف'};
+function photoStatus(name,message,error=false){setNotice(name+'Status',message,error)}
+function loadedStatus(name,value){photoStatus(name,value?'الصورة الحالية محفوظة.':'لم تُضف صورة.')}
+function shrink(file){return new Promise((resolve,reject)=>{
+ if(!file||!file.size||file.size>12*1024*1024)return reject(Error('اختر صورة أصغر من ١٢ ميغابايت.'));
+ if(/svg/i.test(file.type)||/\.svgz?$/i.test(file.name)||(!/^image\//i.test(file.type)&&!(!file.type||file.type==='application/octet-stream')))return reject(Error('اختر صورة JPEG أو PNG أو WebP.'));
+ const reader=new FileReader(),i=new Image();
+ const unreadable=()=>reject(Error('تعذّر قراءة الصورة. جرّب نسخة JPEG أو PNG.'));
+ reader.onerror=unreadable;reader.onabort=unreadable;i.onerror=unreadable;
+ reader.onload=()=>{if(typeof reader.result!=='string'||!reader.result.startsWith('data:'))return unreadable();i.src=reader.result;};
+ i.onload=()=>{try{
+  const w=i.naturalWidth,h=i.naturalHeight;
+  if(!w||!h)return unreadable();
+  const c=make('canvas'),draw=c.getContext('2d');
+  for(const size of [600,480,360,256,160]){
+   const ratio=Math.min(1,size/Math.max(w,h));c.width=Math.max(1,Math.round(w*ratio));c.height=Math.max(1,Math.round(h*ratio));
+   draw.drawImage(i,0,0,c.width,c.height);
+   for(const [type,quality] of [['image/webp',.76],['image/webp',.5],['image/png'],['image/jpeg',.62],['image/jpeg',.42]]){
+    const out=c.toDataURL(type,quality);
+    if(out.length<=58000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(out))return resolve(out);
+   }
+  }
+  reject(Error('تعذّر ضغط الصورة. جرّب نسخة أصغر.'));
+ }catch{unreadable()}};
+ reader.readAsDataURL(file);
+})}
+for(const name of Object.keys(photoLabels)){const f=el(name);f.onchange=async()=>{
+ const file=f.files[0];if(!file)return;
+ const job={};photoJobs.set(name,job);photoStatus(name,'جاري تجهيز '+photoLabels[name]+'…');
+ try{const data=await shrink(file);if(photoJobs.get(name)!==job)return;
+  if(name==='dishPhoto'){imageData=data;photoStatus(name,'الصورة جاهزة. اضغط إضافة الصنف أو احفظ تعديله.')}
+  else{menu[name]=data;photoStatus(name,'ظهرت الصورة في المعاينة. احفظ المسودة لتثبيتها.');changed();}
+ }catch(e){if(photoJobs.get(name)===job){f.value='';photoStatus(name,e.message,true)}}
+ finally{if(photoJobs.get(name)===job)photoJobs.delete(name);}
+};}
+for(const [button,name] of [['removeLogo','logo'],['removeCover','cover'],['removeDish','dishPhoto']])el(button).onclick=()=>{
+ photoJobs.delete(name);el(name).value='';
+ if(name==='dishPhoto')imageData='';else{menu[name]='';preview();}
+ photoStatus(name,'أزيلت الصورة.');
+};
 el('autoColors').onclick=()=>{if(!menu.logo){setNotice('editorNotice','ارفع الشعار أولًا.',true);return;}const i=new Image();i.onload=()=>{const c=make('canvas');c.width=32;c.height=32;const x=c.getContext('2d');x.drawImage(i,0,0,32,32);const p=x.getImageData(0,0,32,32).data,bins=new Map();for(let j=0;j<p.length;j+=4){const [r,g,b,a]=p.slice(j,j+4);if(a<170||Math.max(r,g,b)-Math.min(r,g,b)<30)continue;const k=[r,g,b].map(v=>Math.floor(v/42)).join(',');let d=bins.get(k);if(!d)bins.set(k,d=[0,0,0,0]);d[0]++;d[1]+=r;d[2]+=g;d[3]+=b;}const colors=[...bins.values()].sort((a,b)=>b[0]-a[0]).map(([n,...p])=>p.map(v=>Math.round(v/n)));if(!colors.length){setNotice('editorNotice','الشعار محايد؛ اختر الألوان يدويًا.',true);return}const first=colors[0], second=colors.find(a=>a.reduce((s,v,i)=>s+(v-first[i])**2,0)>14000)??first.map(v=>Math.round(v+(255-v)*.6));const hex=a=>'#'+a.map(v=>v.toString(16).padStart(2,'0')).join('');el('primary').value=hex(first);el('accent').value=hex(second);read();preview();setNotice('editorNotice','اقترحت لونين من الشعار. تقدر تعدّلهم.');};i.src=menu.logo;};
-el('itemForm').onsubmit=e=>{e.preventDefault();const name=el('product').value.trim(),price=Math.round(Number(el('price').value)*100),qty=el('qty').value===''?null:Number(el('qty').value);if(!name||!el('price').value||!Number.isSafeInteger(price)||price<0||price>999900)return setNotice('editorNotice','اكتب اسم الصنف وسعره.',true);if(!editing&&menu.items.length>=18)return setNotice('editorNotice','الحد الآن ١٨ صنف.',true);
+el('itemForm').onsubmit=e=>{e.preventDefault();if(photoJobs.has('dishPhoto'))return photoStatus('dishPhoto','انتظر حتى يجهز الصنف صورته.');const name=el('product').value.trim(),price=Math.round(Number(el('price').value)*100),qty=el('qty').value===''?null:Number(el('qty').value);if(!name||!el('price').value||!Number.isSafeInteger(price)||price<0||price>999900)return setNotice('editorNotice','اكتب اسم الصنف وسعره.',true);if(!editing&&menu.items.length>=18)return setNotice('editorNotice','الحد الآن ١٨ صنف.',true);
  const previous=menu.items.find(x=>x.id===editing), item={id:editing||crypto.randomUUID(),name,price,qty,category:el('category').value.trim()||'قائمة الطعام',description:el('desc').value.trim(),image:imageData,hidden:!!previous?.hidden};if(previous)Object.assign(previous,item);else menu.items.push(item);resetItem();changed('الصنف في المعاينة. احفظ المسودة أو انشرها لتثبيت التغيير.');el('product').focus();
 };
 function share(){const a=el('publicLink');el('share').hidden=!live||suspended;el('unpublish').hidden=!live||suspended;if(!live)return;const url=new URL('/'+menu.slug,location.origin).href;a.href=url;a.textContent=url;const qr=el('qr');qr.replaceChildren();if(typeof qrcode==='function'){try{const q=qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount(),ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','-4 -4 '+(n+8)+' '+(n+8));s.setAttribute('aria-label','رمز QR لرابط قائمة الطعام');s.setAttribute('role','img');const p=document.createElementNS(ns,'path');let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+='M'+x+' '+y+'h1v1h-1z';p.setAttribute('d',d);s.append(p);qr.append(s)}catch{}}}
 el('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(el('publicLink').href);setNotice('editorNotice','نسخت رابط قائمة الطعام.')}catch{setNotice('editorNotice','اضغط الرابط مطولًا لنسخه.')}};
 const saveButtons=['saveShop','publish','unpublish'];
-async function save(action){read();if(!menu.slug&&!live){menu.slug='menu-'+crypto.randomUUID().slice(0,8);el('slug').value=menu.slug}
+async function save(action){if(action!=='unpublish'&&photoJobs.size)return setNotice('editorNotice','انتظر حتى تنتهي معالجة الصور.',true);read();if(!menu.slug&&!live){menu.slug='menu-'+crypto.randomUUID().slice(0,8);el('slug').value=menu.slug}
  if(action==='unpublish'&&!confirm('توقف إتاحة رابط قائمة الطعام للزبائن الآن؟'))return;
  for(const id of saveButtons)el(id).disabled=true;
  try{const payload=manage?{action,menu,...(manage==='new'?{owner:el('editingOwner').value.trim()}:{id:manage})}:{action,menu};

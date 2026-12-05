@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {DatabaseSync} from 'node:sqlite';
 import worker,{MenuStore} from './worker.mjs';
 
@@ -23,6 +24,27 @@ for(const label of ['أنشئ قائمة الطعام','ابدأ إعداد قا
 assert.ok(!html.includes('منيوك'));
 assert.match(html,/<img src="\/brand\/menu.png"/);
 assert.match(home.headers.get('content-security-policy'),/font-src 'self'/);
+assert.match(home.headers.get('content-security-policy'),/img-src 'self' data:;/);
+const uploadClient=readFileSync('client.js','utf8');
+const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aHAkAAAAASUVORK5CYII=';
+const jpeg='data:image/jpeg;base64,YWJj';
+class TestReader{
+ readAsDataURL(file){this.result=file.bytes;queueMicrotask(()=>this.onload());}
+}
+class TestImage{
+ constructor(){this.naturalWidth=1200;this.naturalHeight=900;}
+ set src(value){queueMicrotask(()=>/^data:image\//.test(value)?this.onload():this.onerror());}
+}
+const make=()=>({width:0,height:0,getContext(){return {drawImage(){}}},toDataURL(type){
+ // A browser without WebP encoding falls back to PNG. Simulate a large
+ // PNG at 600px and JPEG conversion for a photo over the storage budget.
+ return type==='image/jpeg'?jpeg:this.width>480?'data:image/png;base64,'+'A'.repeat(60000):png;
+}});
+const shrink=runInNewContext(uploadClient.slice(uploadClient.indexOf('function shrink(file)'),uploadClient.indexOf('for(const name of Object.keys(photoLabels)'))+';shrink',{FileReader:TestReader,Image:TestImage,make});
+assert.equal(await shrink({type:'image/png',name:'test.png',size:50,bytes:png}),jpeg);
+assert.equal(await shrink({type:'',name:'test.png',size:50,bytes:png}),jpeg);
+await assert.rejects(shrink({type:'image/heic',name:'test.heic',size:50,bytes:'data:application/x-undecodable;base64,YWJj'}),/تعذّر قراءة/);
+await assert.rejects(shrink({type:'image/svg+xml',name:'test.svg',size:50,bytes:png}),/JPEG/);
 assert.deepEqual((await req('/api/status'))[1],{emailConfigured:false,registrationOpen:false});
 assert.equal((await req('/api/auth/request',{email:'one@test.invalid'}))[0],503);
 env.AUTH_MODE='pilot';
@@ -39,11 +61,15 @@ assert.deepEqual((await req('/api/status'))[1],{emailConfigured:true,registratio
 broken=true;assert.equal((await req('/api/auth/request',{email:'one@test.invalid'}))[0],503);assert.equal(sqlite.prepare('SELECT count(*) c FROM otp').get().c,0);assert.equal(sqlite.prepare('SELECT count(*) c FROM sessions').get().c,0);broken=false;
 const c=await auth('one@test.invalid'),c2=await auth('two@test.invalid'),ca=await auth('admin@test.invalid');
 assert.equal((await req('/api/me',undefined,c))[1].email,'one@test.invalid');
-const menu={name:'مطعم ركن',slug:'alrukn',wa:'0500000000',items:[{name:'برغر',price:2400,id:'item-a',qty:9},{name:'سر',price:1200,id:'hidden-a',hidden:true}]};
+const menu={name:'مطعم ركن',slug:'alrukn',wa:'0500000000',logo:png,cover:png,items:[{name:'برغر',price:2400,id:'item-a',qty:9,image:png},{name:'سر',price:1200,id:'hidden-a',hidden:true}]};
 assert.equal((await req('/api/shop',{action:'save',menu},c,'https://other.invalid'))[0],403);
 assert.equal((await req('/api/shop',{action:'save',menu},c))[0],200);
 assert.equal((await req('/api/menu/alrukn'))[0],404);
+const draftImages=(await req('/api/me',undefined,c))[1].menu;
+assert.deepEqual([draftImages.logo,draftImages.cover,draftImages.items[0].image],[png,png,png]);
 assert.equal((await req('/api/shop',{action:'publish',menu},c))[0],200);
+const publicImages=(await req('/api/menu/alrukn'))[1].menu;
+assert.deepEqual([publicImages.logo,publicImages.cover,publicImages.items[0].image],[png,png,png]);
 assert.equal((await req('/api/menu/alrukn'))[1].menu.wa,'966500000000');
 assert.equal((await req('/api/menu/alrukn'))[1].menu.items.length,1);
 assert.equal((await req('/api/shop',{action:'save',menu},c2))[0],409);
