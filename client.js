@@ -3,7 +3,13 @@ const nf=new Intl.NumberFormat('ar-SA',{maximumFractionDigits:2}), money=x=>nf.f
 const blank=()=>({name:'',slug:'',wa:'',summary:'',hours:'',theme:'meals',primary:'#392871',accent:'#fa93cb',logo:'',cover:'',items:[]});
 let menu=blank(), live=false, editing=null, imageData='', verify=false, suspended=false, manage='', myShop='', storeTrashed=false, removed=[];
 let maxItems=18;
-const requestedManage=new URLSearchParams(location.search).get('manage')||'';
+const query=new URLSearchParams(location.search),requestedManage=query.get('manage')||'';
+const adminEntry=location.pathname.replace(/\/$/,'')==='/admin';
+function loginDestination(account,fromAdmin,editing,stayInStore){
+ if(editing)return null;
+ if(fromAdmin)return account.admin?'/admin':'/studio';
+ return account.role==='owner'&&!stayInStore?'/admin':null;
+}
 const fields=['restaurant','slug','wa','summary','hours','theme','primary','accent'];
 function show(name){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id===name))}
 function setNotice(id,text,error=false){const x=el(id);x.textContent=text;x.classList.toggle('err',error)}
@@ -115,10 +121,17 @@ async function requestCode(){await api('auth/request',{email:el('email').value})
 el('otherEmail').onclick=()=>{el('code').value='';verifyUI(false);el('email').focus();setNotice('loginNotice','')};
 el('resend').onclick=async()=>{el('resend').disabled=true;try{await requestCode()}catch(e){setNotice('loginNotice',e.message,true)}finally{el('resend').disabled=false}};
 el('authForm').onsubmit=async e=>{e.preventDefault();el('authGo').disabled=true;setNotice('loginNotice','');try{if(verify){await api('auth/verify',{email:el('email').value,code:el('code').value});await studio()}else await requestCode()}catch(e){setNotice('loginNotice',e.message,true)}finally{el('authGo').disabled=false}};
+async function showLogin(forAdmin){
+ show('studio');el('authForm').hidden=false;el('editor').hidden=true;
+ el('loginTitle').textContent=forAdmin?'تسجيل الدخول إلى لوحة الإدارة':'تسجيل الدخول';
+ try{const x=await api('status');el('authGo').disabled=!x.emailConfigured;if(!x.emailConfigured)setNotice('loginNotice','إرسال رموز التحقق غير مفعّل حاليًا. جرّب أمثلة قائمة الطعام من الصفحة الرئيسية.',true);else if(x.registrationOpen===false)setNotice('loginNotice','الدخول حاليًا للمالك فقط ضمن الاختبار. التسجيل العام غير متاح بعد.')}catch(err){setNotice('loginNotice',err.message,true)}
+}
 async function studio(){
  let d;
  try{d=await api('me')}
- catch(e){el('authForm').hidden=false;el('editor').hidden=true;try{const x=await api('status');el('authGo').disabled=!x.emailConfigured;if(!x.emailConfigured)setNotice('loginNotice','إرسال رموز التحقق غير مفعّل حاليًا. جرّب أمثلة قائمة الطعام من الصفحة الرئيسية.',true);else if(x.registrationOpen===false)setNotice('loginNotice','الدخول حاليًا للمالك فقط ضمن الاختبار. التسجيل العام غير متاح بعد.')}catch(err){setNotice('loginNotice',err.message,true)}return}
+ catch(e){await showLogin(adminEntry);return}
+ const target=loginDestination(d,adminEntry,!!requestedManage,query.get('workspace')==='store');
+ if(target){location.replace(target);return}
  if(requestedManage){
    if(!['owner','full','operator'].includes(d.role)){location.replace('/admin');return}
    manage=requestedManage;
@@ -173,7 +186,7 @@ async function admin(after=''){
      row.append(controls);el('adminRows').append(row);
    }
    el('nextPage').hidden=!d.next;el('nextPage').onclick=()=>admin(d.next);
- }catch(e){if(seq!==requestSeq)return;adminNote(e.message,true);el('adminSignIn').hidden=e.status!==401;if(e.status===401||e.status===403){el('adminTools').hidden=true;el('roleBadge').hidden=true;}}
+ }catch(e){if(seq!==requestSeq)return;if(e.status===401){await showLogin(true);return}adminNote(e.message,true);el('adminSignIn').hidden=e.status!==403;if(e.status===403){el('adminTools').hidden=true;el('roleBadge').hidden=true;}}
 }
 el('storeFilter').onsubmit=e=>{e.preventDefault();storeQuery=el('storeSearch').value.trim();statusQuery=el('storeState').value;admin()};
 el('storeState').onchange=()=>{statusQuery=el('storeState').value;admin()};

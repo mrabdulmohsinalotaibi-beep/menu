@@ -10,3 +10,6 @@ body{font-family:Cairo,system-ui,Tahoma,sans-serif;line-height:1.62}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .top nav a:hover{color:#653fb7}.btn:hover,.mini:hover{box-shadow:0 4px 12px #29204a22}.rule-note{color:#514366;font-size:.86rem}
 .visible-menu{--primary:#392871;--accent:#fa93cb;--foreground:#fff;--button:#151d44}.cafe{background:#fbf6ff}.cafe .dish{background:#fff}.dish,.compact .dish{border-color:#e9dff2}.cartstrip{background:#fffe}
+
+.top nav .nav-login{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:6px 13px;border-radius:11px;background:#392871;color:#fff;text-decoration:none;white-space:nowrap}.top nav .nav-login:hover,.top nav .nav-login:focus-visible{background:#543d97;color:#fff}
+@media(max-width:440px){.top nav .nav-how{display:none}.top .brand{gap:7px;font-size:clamp(.9rem,4vw,1.12rem)}.top nav .nav-login{padding-inline:10px;font-size:.85rem}}

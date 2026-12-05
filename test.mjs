@@ -20,8 +20,16 @@ for(const [path,asset,type] of [['/brand/menu.png','BRAND_LOGO','image/png'],['/
 }
 const home=await worker.fetch(new Request('https://menu.athat.app/'),env,ctx);
 const html=await home.text();
-for(const label of ['أنشئ قائمة الطعام','ابدأ إعداد قائمة الطعام ببريدك','انشر قائمة الطعام','منيو الذات'])assert.ok(html.includes(label),label);
+for(const label of ['أنشئ قائمة الطعام','تسجيل الدخول','انشر قائمة الطعام','منيو الذات'])assert.ok(html.includes(label),label);
 assert.ok(!html.includes('منيوك'));
+assert.match(html,/<a class="nav-login" href="\/studio">تسجيل الدخول<\/a>/);
+const signInClient=readFileSync('client.js','utf8'),routeSignIn=runInNewContext(signInClient.slice(signInClient.indexOf('function loginDestination'),signInClient.indexOf('const fields='))+';loginDestination');
+assert.equal(routeSignIn({role:'owner',admin:true},false,false,false),'/admin');
+assert.equal(routeSignIn({role:'merchant',admin:false},false,false,false),null);
+assert.equal(routeSignIn({role:'merchant',admin:false},true,false,false),'/studio');
+assert.equal(routeSignIn({role:'operator',admin:true},true,false,false),'/admin');
+assert.equal(routeSignIn({role:'owner',admin:true},false,true,false),null);
+assert.equal(routeSignIn({role:'owner',admin:true},false,false,true),null);
 assert.match(html,/<img src="\/brand\/menu.png"/);
 assert.match(home.headers.get('content-security-policy'),/font-src 'self'/);
 assert.match(home.headers.get('content-security-policy'),/img-src 'self' data:;/);
