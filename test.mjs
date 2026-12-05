@@ -347,7 +347,7 @@ assert.equal((await req(intake,{source},ca))[1].reused,true);
 assert.equal((await req(intake,undefined,ca))[1].jobs.length,1);
 assert.equal((await req(intake,{source:'https://example.com/other'},ca))[0],409);
 await env.SADDAH_QUEUE.put('result:'+job.id,JSON.stringify({status:'prepared',menu:{name:'فرع تجريبي',summary:'عنوان تجريبي',logo:'untrusted',wa:'0550000000',items:[{id:'burger',name:'برغر',price:2000}]},report:'اختبار'}));
-const runs=[];worker.scheduled({},env,{waitUntil(p){runs.push(p)}});await Promise.all(runs);
+const runs=[];assert.equal((await req(intake,{action:'refresh'},cf))[0],403);assert.equal((await req(intake,{action:'refresh'},ca))[1].jobs[0].status,'draft');
 const completed=(await req(intake,undefined,ca))[1].jobs[0];
 assert.equal(completed.status,'draft');assert.equal(completed.storeId,'managed-saddah-'+job.id);assert.equal(completed.report,'اختبار');
 const intakeDraft=(await req('/api/admin/shop?id='+completed.storeId,undefined,ca))[1];

@@ -21,7 +21,9 @@ async function saddahInbox(r,e,role,now){
  const kv=e.SADDAH_QUEUE;if(!kv)fail('خدمة تجهيز المتاجر غير متاحة الآن.',503);
  const active=await currentSaddahJob(kv);
  if(r.method==='GET')return J({jobs:active?[active]:[]});
- const b=await data(r,5600),source=saddahSource(b.source),menuSource=b.menuSource?saddahSource(b.menuSource):'';
+ const b=await data(r,5600);
+ if(b.action==='refresh'){await saddahApply(e);const current=await currentSaddahJob(kv);return J({jobs:current?[current]:[]});}
+ const source=saddahSource(b.source),menuSource=b.menuSource?saddahSource(b.menuSource):'';
  if(!source||(b.menuSource&&!menuSource))fail('أدخل رابطًا عامًا صحيحًا يبدأ بـ https://.');
  const id=(await digest(source+'\n'+menuSource)).slice(0,30);
  const key='job:'+id,existing=await kv.get(key,'json');
