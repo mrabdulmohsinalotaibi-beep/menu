@@ -177,3 +177,32 @@ assert.equal((await req('/api/auth/logout',{},c))[0],200);
 assert.equal((await req('/api/me',undefined,c))[0],401);
 assert.equal((await req('/api/menu/alrukn'))[0],404);
 console.log('PASS: mail outage/retry, OTP single use, sessions, origin, draft/public isolation, ownership, admin suspension, unpublish, verified roster, scoped roles, audit, live-session revocation, owner invariants, and reversible shop/product/staff/account deletion.');
+
+// Platform-managed import: deployer configuration only, no merchant login,
+ // full item count, remains private, and cannot overwrite a later edit.
+const sampleImport={name:'مسودة اختبار',slug:'managed-import-test',wa:'',items:Array.from({length:49},(_,i)=>({id:'dish-'+i,name:'صنف '+i,price:100*i}))};
+assert.equal((await req('/api/admin/shop',{action:'save',owner:'regular-new@test.invalid',menu:sampleImport},ca))[0],400);
+env.INITIAL_STORE_DRAFT=JSON.stringify({...sampleImport,categories:['قائمة الطعام'],items:sampleImport.items.map(x=>[x.name,x.price,0])});
+assert.equal((await req('/api/status'))[1].initialDataReady,true);
+assert.equal((await req('/api/status'))[1].initialDataReady,true);
+assert.equal(sqlite.prepare("SELECT count(*) AS n FROM platform_events WHERE operation='store_import'").get().n,1);
+const managedAdminRow=(await req('/api/admin',undefined,ca))[1].shops.find(r=>r.slug===sampleImport.slug);
+assert.equal(managedAdminRow.managed,1);
+assert.equal(managedAdminRow.owner,null);
+const managedEditPath='/api/admin/shop?id='+managedAdminRow.id;
+const outside=await auth('managed-outsider@test.invalid');
+assert.equal((await req(managedEditPath,undefined,outside))[0],403);
+const imported=(await req(managedEditPath,undefined,ca))[1];
+assert.equal(imported.itemLimit,60);assert.equal(imported.menu.items.length,49);assert.equal(imported.live,false);
+assert.equal((await req('/api/menu/'+sampleImport.slug))[0],404);
+assert.equal((await req('/api/admin/shop',{id:managedAdminRow.id,action:'publish',menu:imported.menu},ca))[0],400);
+const modified={...imported.menu,name:'مسودة بعد التعديل',items:imported.menu.items.slice(1)};
+assert.equal((await req('/api/admin/shop',{id:managedAdminRow.id,action:'save',menu:modified},ca))[0],200);
+const bins=(await req('/api/trash?all=1&kind=product',undefined,ca))[1];
+const removedTest=(bins.entries||[]).find(r=>r.shop_id===managedAdminRow.id);
+assert.ok(removedTest);
+assert.equal((await req('/api/trash',{action:'restore',id:removedTest.id},ca))[0],200);
+assert.equal((await req('/api/status'))[1].initialDataReady,true);
+const after=(await req(managedEditPath,undefined,ca))[1];
+assert.equal(after.menu.name,modified.name);assert.equal(after.menu.items.length,49);assert.equal(after.live,false);
+console.log('PASS: managed 49-item import, access control, idempotence, draft-only state, and product restore.');

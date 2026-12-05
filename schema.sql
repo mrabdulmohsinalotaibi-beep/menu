@@ -14,3 +14,5 @@ CREATE TABLE IF NOT EXISTS recycle_bin (
 );
 CREATE INDEX IF NOT EXISTS recycle_by_owner ON recycle_bin(owner_email,id);
 CREATE INDEX IF NOT EXISTS recycle_by_shop ON recycle_bin(shop_id,kind);
+
+CREATE TABLE IF NOT EXISTS managed_imports (slug TEXT PRIMARY KEY, shop_id TEXT NOT NULL);

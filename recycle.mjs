@@ -59,7 +59,7 @@ async function recycle(r,e,u,s,role,now){
  if(b.kind==='product'){
    const [changed]=await e.DB.batch([
     stmt(e,`UPDATE shops SET draft=json_insert(draft,'$.items[#]',json((SELECT data FROM recycle_bin WHERE id=?))), updated=?
-    WHERE id=? AND ${activeShopClause} AND json_array_length(draft,'$.items')<18 AND EXISTS(SELECT 1 FROM recycle_bin WHERE id=?)
+    WHERE id=? AND ${activeShopClause} AND json_array_length(draft,'$.items')<CASE WHEN shops.owner GLOB 'managed:*' THEN 60 ELSE 18 END AND EXISTS(SELECT 1 FROM recycle_bin WHERE id=?)
       AND length(CAST(draft AS BLOB))+(SELECT length(CAST(data AS BLOB)) FROM recycle_bin WHERE id=?)<999000
       AND NOT EXISTS(SELECT 1 FROM json_each(draft,'$.items') j WHERE json_extract(j.value,'$.id')=(SELECT json_extract(data,'$.id') FROM recycle_bin WHERE id=?))`,id,now,b.shop_id,id,id,id),
     stmt(e,'DELETE FROM recycle_bin WHERE id=? AND changes()>0',id),eventAfter(e,s.email,'restore_product',b.label,now)

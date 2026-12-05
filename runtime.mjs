@@ -15,9 +15,11 @@ const numberRE=/^9665\d{8}$/;
 function phone(s){s=clean(s,30).replace(/[\s()+-]/g,'');return s.replace(/^00966/,'966').replace(/^05/,'9665')}
 function image(s){return typeof s==='string'&&s.length<=70000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)?s:''}
 function color(s,f){return typeof s==='string'&&/^#[a-f\d]{6}$/i.test(s)?s:f}
-function sanitize(d) {
+const managedOwner=a=>typeof a==='string'&&a.startsWith('managed:');
+const itemLimit=a=>managedOwner(a)?60:18;
+function sanitize(d,maxItems=18) {
   const raw=Array.isArray(d.items)?d.items:[];
-  if(raw.length>18)fail('الحد الآن ١٨ صنف لكل قائمة طعام.');
+  if(raw.length>maxItems)fail('عدد الأصناف تجاوز الحد المسموح: '+maxItems+'.');
   const sl=clean(d.slug,45).toLowerCase(), name=clean(d.name,65), wa=phone(d.wa);
   if(!name||!keyRE.test(sl)||sl.length<3||fixed.has(sl))fail('اكتب اسم المطعم ورابطًا من حروف إنجليزية أو أرقام، مثل alreef.');
   if(wa&&!numberRE.test(wa))fail('اكتب رقم واتساب جوال سعودي صحيح، مثل 05XXXXXXXX.');
@@ -35,9 +37,30 @@ async function deliver(e,to,code){const subject='رمز الدخول إلى من
 }
 function cookie(token,age){return '__Host-menu='+token+'; Path=/; Max-Age='+age+'; Secure; HttpOnly; SameSite=Lax'}
 async function session(r,e,now){const t=r.headers.get('cookie')?.match(/(?:^|;\s*)__Host-menu=([a-f0-9]{64})(?:;|$)/)?.[1];if(!t)return null;const hash=await digest(t), s=await stmt(e,'SELECT email FROM sessions WHERE token=? AND expires>?',hash,now).first();return s?{email:s.email,hash}:null}
+// The payload is set only by the deployment administrator, never by a web request.
+async function initialStoreDraft(e,now){
+ if(!e.INITIAL_STORE_DRAFT)return null;
+ try{
+  const raw=JSON.parse(e.INITIAL_STORE_DRAFT);
+  if(!Array.isArray(raw.items)||!Array.isArray(raw.categories))return false;
+  const m=sanitize({...raw,items:raw.items.map(([name,price,category],i)=>({name,price,category:raw.categories[category],id:'item-'+(i+1),qty:null}))},60);
+  if(m.slug.length>40||!m.items.length||m.wa)return false;
+  const id='managed-'+m.slug, account='managed:'+m.slug;
+  const exists=()=>stmt(e,`SELECT 1 AS ready FROM managed_imports i JOIN shops s ON s.id=i.shop_id WHERE i.slug=? AND s.owner=?`,m.slug,account).first();
+  if(await exists())return true;
+  await e.DB.batch([
+   stmt(e,`INSERT OR IGNORE INTO shops(id,owner,slug,draft,live,updated)
+      SELECT ?,?,?,?,NULL,? WHERE NOT EXISTS(SELECT 1 FROM managed_imports WHERE slug=?)`,id,account,m.slug,JSON.stringify(m),now,m.slug),
+   stmt(e,`INSERT INTO platform_events(actor,operation,target,at) SELECT 'platform-import','store_import',?,? WHERE changes()=1`,m.slug,now),
+   stmt(e,`INSERT OR IGNORE INTO managed_imports(slug,shop_id)
+      SELECT ?,id FROM shops WHERE id=? AND owner=? AND slug=? AND live IS NULL`,m.slug,id,account,m.slug)
+  ]);
+  return !!await exists();
+ }catch{return false;}
+}
 async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000);
  if(r.method==='POST'&&r.headers.get('origin')!==u.origin)fail('افتح منيو الذات مباشرة وحاول مرة ثانية.',403);
- if(r.method==='GET'&&p==='/api/status')return J({emailConfigured:ready(e),registrationOpen:ready(e)&&authMode(e)==='public'});
+ if(r.method==='GET'&&p==='/api/status'){const seeded=await initialStoreDraft(e,now);return J({emailConfigured:ready(e),registrationOpen:ready(e)&&authMode(e)==='public',...(seeded===null?{}:{initialDataReady:seeded})});}
  if(r.method==='GET'&&p.startsWith('/api/menu/')){
   const slug=p.split('/')[3];if(!keyRE.test(slug??'')||p.split('/').length!==4)fail('قائمة الطعام غير متاحة.',404);
   const x=await stmt(e,'SELECT live FROM shops WHERE slug=? AND suspended=0 AND live IS NOT NULL AND '+activeShopClause,slug).first();
@@ -82,7 +105,7 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
  if(p==='/api/shop'&&r.method==='POST')return J(await saveShop(e,s.email,await data(r),now));
  if(p==='/api/admin'&&admin&&r.method==='GET'){
    const q=clean(u.searchParams.get('q'),80).toLowerCase(),after=clean(u.searchParams.get('after'),55),status=clean(u.searchParams.get('status'),15);
-   const x=await stmt(e,`SELECT id,slug,${write?'owner':'NULL AS owner'},json_extract(draft,'$.name') AS name,live IS NOT NULL AS live,suspended,updated
+   const x=await stmt(e,`SELECT id,slug,${write?"CASE WHEN owner GLOB 'managed:*' THEN NULL ELSE owner END AS owner":'NULL AS owner'}, owner GLOB 'managed:*' AS managed,json_extract(draft,'$.name') AS name,live IS NOT NULL AS live,suspended,updated
       FROM shops WHERE ${activeShopClause} AND slug>? AND (?='' OR instr(lower(slug),?)>0 OR instr(lower(json_extract(draft,'$.name')),?)>0 OR (?=1 AND instr(lower(owner),?)>0))
       AND (?='' OR (?='suspended' AND suspended=1) OR (?='live' AND suspended=0 AND live IS NOT NULL) OR (?='draft' AND suspended=0 AND live IS NULL))
       ORDER BY slug LIMIT 51`,after,q,q,q,write?1:0,q,status,status,status,status).all();
@@ -102,7 +125,7 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
      const id=clean(u.searchParams.get('id'),50);if(!keyRE.test(id))fail('المتجر غير موجود.',404);
      const x=await stmt(e,'SELECT id,owner,draft,live IS NOT NULL AS live,suspended FROM shops WHERE id=? AND '+activeShopClause,id).first();
      if(!x)fail('المتجر غير موجود.',404);
-     return J({id:x.id,owner:x.owner,menu:JSON.parse(x.draft),live:!!x.live,suspended:!!x.suspended});
+     return J({id:x.id,owner:managedOwner(x.owner)?null:x.owner,managed:managedOwner(x.owner),itemLimit:itemLimit(x.owner),menu:JSON.parse(x.draft),live:!!x.live,suspended:!!x.suspended});
    }
    if(r.method==='POST'){
      const b=await data(r),id=clean(b.id,50);
@@ -156,7 +179,7 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
  fail('غير مسموح.',403);
 }
 async function saveShop(e, account, b, now, actor='', expectedId='', createOnly=false){
-   const m=sanitize(b.menu??{}),mode=b.action;
+   const m=sanitize(b.menu??{},itemLimit(account)),mode=b.action;
    if(!['save','publish','unpublish'].includes(mode))fail('الأمر غير معروف.');
    if(mode==='publish'&&(!m.wa||!m.items.some(i=>!i.hidden)))fail('قبل النشر، أضف رقم واتساب وصنفًا واحدًا ظاهرًا.');
    if(await binCheck(e,'account',account))fail('استرجع الحساب أولًا من السلة.',409);
