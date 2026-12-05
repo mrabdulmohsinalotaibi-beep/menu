@@ -8,7 +8,7 @@
 <ol class="home-steps">
 <li><span class="home-step-index" aria-hidden="true">١</span><h3>جهّز الأصناف</h3><p>أضف الاسم والسعر والصورة، ورتّب الأصناف تحت أقسام واضحة.</p></li>
 <li><span class="home-step-index" aria-hidden="true">٢</span><h3>اختر هوية القائمة</h3><p>حط شعار مطعمك وألوانه، واحفظها كمسودة إلى أن تراجعها.</p></li>
-<li><span class="home-step-index" aria-hidden="true">٣</span><h3>شاركها مع زبائنك</h3><p>انشر رابطك ورمز QR. العميل يرسل طلبه بنفسه من واتساب.</p></li>
+<li><span class="home-step-index" aria-hidden="true">٣</span><h3>شاركها مع زبائنك</h3><p>انشر رابطك ورمز QR. العميل يرسل طلب الاستلام بنفسه من واتساب.</p></li>
 </ol></section>
 <section class="home-section home-examples" id="examples" aria-labelledby="examples-title">
 <header class="home-heading"><span class="home-overline">جرّب قبل التسجيل</span><h2 id="examples-title">كيف بيشوف الزبون قائمتك؟</h2><p>بدّل القالب وجرّب السلة. ما تنرسل طلبات من الأمثلة.</p></header>
@@ -46,13 +46,12 @@
 <p class="quiet" id="itemMatchCount" role="status"></p><div id="itemList"></div><div id="pendingRemoved"></div></section>
 <section id="shopPreview" data-editor-pane="preview" aria-label="معاينة العميل" hidden><span class="tag shape-label">معاينة القائمة قبل النشر</span><div id="preview"></div><div class="well result" id="share" hidden><p>رابط قائمة الطعام المنشورة</p><a id="publicLink"></a><div class="qrbox" id="qr"></div><button class="mini" type="button" id="copyLink">انسخ الرابط</button></div></section>
 <section id="confirmOrderPane" class="panel" data-editor-pane="confirm" hidden aria-labelledby="confirmHeading">
- <h3 id="confirmHeading">تأكيد طلب العميل</h3><p class="quiet">اختر الأصناف التي وافقت عليها. الملف يُنشأ على جهازك ولا يسجل دفعة أو يرسل شيئًا تلقائيًا.</p>
+ <h3 id="confirmHeading">تأكيد طلب استلام</h3><p class="quiet">اختر الأصناف التي وافقت عليها. الملف يُنشأ على جهازك ولا يسجل دفعة أو يرسل شيئًا تلقائيًا.</p><p class="well"><strong>الاستلام من المطعم فقط</strong></p>
  <form class="confirm-fields" id="confirmLineForm"><div><label for="confirmProduct">الصنف</label><select id="confirmProduct" required></select></div><div><label for="confirmQty">الكمية</label><input id="confirmQty" type="number" min="1" max="99" step="1" value="1" required inputmode="numeric"></div><button class="mini" type="submit">أضف للطلب</button></form>
  <div id="confirmLines"></div>
- <form id="confirmForm"><div class="fields"><div><label for="confirmBuyer">اسم العميل (اختياري)</label><input id="confirmBuyer" maxlength="45" autocomplete="off"></div><div><label for="confirmMode">طريقة التسليم</label><select id="confirmMode"><option>استلام من الفرع</option><option>توصيل</option></select></div></div>
- <div id="confirmFeeField" hidden><label for="confirmFee">رسوم التوصيل بالريال</label><input id="confirmFee" type="number" min="0" max="10000" step=".01" value="0" inputmode="decimal"></div>
+ <form id="confirmForm"><div><label for="confirmBuyer">اسم العميل (اختياري)</label><input id="confirmBuyer" maxlength="45" autocomplete="off"></div>
  <p class="well" id="confirmTotal">الإجمالي: ٠ ر.س</p>
- <div class="actions"><button type="submit" class="btn dark" id="confirmApprove">اعتمد وجهّز PDF</button><a class="mini confirm-download" id="confirmDownload" hidden>نزّل PDF</a><button type="button" class="mini" id="confirmShare" hidden>شارك PDF عبر واتساب</button></div>
+ <div class="actions"><button type="submit" class="btn dark" id="confirmApprove">اعتمد وجهّز PDF</button><a class="mini confirm-download" id="confirmDownload" hidden>نزّل PDF</a><button type="button" class="mini" id="confirmShare" hidden>مشاركة PDF إلى واتساب العادي</button></div>
  <p class="msg" id="confirmStatus" role="status"></p>
  </form>
 </section></div>

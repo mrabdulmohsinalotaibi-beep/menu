@@ -22,7 +22,7 @@ function confirmationMoney(cents){
 }
 async function renderConfirmation(order){
  if(document.fonts){try{await document.fonts.load('700 36px Cairo','تأكيد الطلب تفاصيل المنتجات');await document.fonts.load('400 28px Cairo','تفاصيل الطلب');}catch{}}
- const pageSize=11,count=Math.ceil(order.items.length/pageSize);
+ const pageSize=11,count=Math.ceil(order.items.length/pageSize),total=order.items.reduce((sum,i)=>sum+i.price*i.qty,0);
  const when=new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(order.at));
  const ar=new Intl.NumberFormat('ar-SA');
  const pages=[];
@@ -37,12 +37,12 @@ async function renderConfirmation(order){
   rect(0,0,1240,1754,'#fff');
   rect(0,0,1240,270,'#231742');rect(0,267,1240,7,'#dc83b9');
   line(order.store,1155,87,34,700,'#e9c9f6','right',1069);
-  line('تأكيد الطلب',1155,165,57,900,'#fff');
+  line('تأكيد طلب استلام',1155,165,57,900,'#fff');
   line('اعتمده التاجر',1155,222,27,600,'#f4dcea');
   rect(74,315,1092,185,'#f8f3fc');
   line('مرجع الطلب',1140,360,23,600,'#624b7b');line(order.ref,1140,411,31,800);
   line('التاريخ (توقيت السعودية)',625,360,23,600,'#624b7b');line(when,625,411,27,700);
-  line('طريقة التسليم: '+order.method,1140,467,24);
+  line('طريقة الاستلام: من المطعم',1140,467,24,700);
   if(order.buyer)line('اسم العميل: '+order.buyer,625,467,24,500,'#241c33','right',520);
   rect(74,537,1092,55,'#efe5f7');
   line('الصنف',1137,575,24,800);line('الكمية',535,575,24,800,'#241c33','center');line('سعر الوحدة',347,575,24,800,'#241c33','center');line('المجموع',103,575,24,800,'#241c33','left');
@@ -54,11 +54,9 @@ async function renderConfirmation(order){
   }
   if(p===count-1){
    const y=Math.min(1310,635+order.items.slice(p*pageSize).length*60);
-   line('مجموع الأصناف: '+confirmationMoney(order.subtotal),1140,y,29,650);
-   line('رسوم التوصيل: '+confirmationMoney(order.delivery),1140,y+49,28,600);
-   rect(74,y+65,1092,73,'#231742');
-   line('الإجمالي: '+confirmationMoney(order.total),1140,y+113,35,900,'#fff');
-   line('لا يُثبت هذا المستند دفع المبلغ.',1140,y+184,25,600,'#534664');
+   rect(74,y,1092,73,'#231742');
+   line('الإجمالي: '+confirmationMoney(total),1140,y+49,35,900,'#fff');
+   line('لا يُثبت هذا المستند دفع المبلغ.',1140,y+118,25,600,'#534664');
   }else line('يتبع في الصفحة التالية',1140,1320,26,600,'#534664');
   rect(74,1595,1092,2,'#e5dbea');
   line('تأكيد طلب فقط · ليس فاتورة ضريبية أو إيصال دفع',1140,1645,25,700,'#51356c');
