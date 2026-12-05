@@ -47,10 +47,10 @@
 </section></div>
 <section id="privatePreview" class="page"><div class="publicwrap"><div class="independent-top"><span>معاينة خاصة · لا يتم إرسال الطلبات</span><a id="previewEdit">الرجوع للتعديل</a></div><div id="draftCustomerMenu"></div></div></section><section id="publicPage" class="page"><div class="publicwrap" id="publishedMenu"></div></section>
 <section id="adminPage" class="page panel">
-  <div class="panel-head"><h2>إدارة متاجر منيو الذات</h2><p id="roleBadge" class="tag" hidden></p></div>
+  <header class="admin-head"><div><span class="admin-kicker">منيو الذات</span><h2>لوحة الإدارة</h2></div><p id="roleBadge" class="tag" hidden></p></header>
   <p id="adminStatus" role="status"></p><a class="mini" id="adminSignIn" href="/studio" hidden>الرجوع إلى متجري</a>
   <div id="adminTools" hidden>
-    <div class="controls"><a class="mini" href="/studio?workspace=store">متجري الشخصي</a><button class="mini" type="button" id="adminLogout">تسجيل الخروج</button></div>
+    <div class="controls admin-session"><a class="mini" href="/studio?workspace=store">متجري الشخصي</a><button class="mini" type="button" id="adminLogout">تسجيل الخروج</button></div>
     <div class="controls space" id="adminTabs" role="group" aria-label="أقسام الإدارة">
       <button type="button" class="btn dark" data-admin-tab="stores" aria-pressed="true">المتاجر</button>
       <button type="button" class="mini" data-admin-tab="accounts" aria-pressed="false" hidden>الحسابات المسجّلة</button>
@@ -59,8 +59,15 @@
       <button type="button" class="mini" data-admin-tab="history" aria-pressed="false" hidden>سجل التغييرات</button>
     </div>
     <section data-admin-pane="stores">
-      <p class="well" id="storeStats"></p>
-      <form id="storeFilter" class="fields"><div><label for="storeSearch">ابحث عن متجر</label><input id="storeSearch" maxlength="80" placeholder="الاسم أو الرابط"></div><div><label for="storeState">حالة المتجر</label><select id="storeState"><option value="">الكل</option><option value="live">منشور</option><option value="draft">مسودة</option><option value="suspended">موقوف</option></select></div><button class="mini" type="submit">ابحث</button><a class="mini" href="/studio?manage=new" id="newStore" hidden>أنشئ متجرًا</a></form>
+      <div class="admin-store-head"><div><h3>المتاجر</h3><p class="quiet">عاين القوائم أو عدّلها حسب صلاحيتك.</p></div><a class="btn dark" href="/studio?manage=new" id="newStore" hidden>أنشئ متجرًا</a></div>
+      <div id="storeStats" class="admin-stats" role="group" aria-label="تصفية المتاجر حسب الحالة">
+        <button type="button" class="admin-stat" data-store-status="" aria-pressed="true"><span>كل المتاجر</span><strong>٠</strong></button>
+        <button type="button" class="admin-stat" data-store-status="live" aria-pressed="false"><span>منشورة</span><strong>٠</strong></button>
+        <button type="button" class="admin-stat" data-store-status="draft" aria-pressed="false"><span>مسودات</span><strong>٠</strong></button>
+        <button type="button" class="admin-stat" data-store-status="suspended" aria-pressed="false"><span>موقوفة</span><strong>٠</strong></button>
+      </div>
+      <form id="storeFilter" class="admin-filter"><div><label for="storeSearch">ابحث عن متجر</label><input id="storeSearch" type="search" maxlength="80" placeholder="الاسم أو الرابط"></div><div class="controls"><button class="mini" type="submit">ابحث</button><button class="mini" id="clearStoreFilter" type="button" hidden>مسح الفلاتر</button></div></form>
+      <p class="quiet" id="storeResult" role="status"></p>
       <div id="adminRows"></div><button type="button" class="mini" hidden id="nextPage">عرض المزيد</button>
     </section>
     <section data-admin-pane="accounts" hidden>

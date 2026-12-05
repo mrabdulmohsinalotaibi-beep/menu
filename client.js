@@ -208,6 +208,15 @@ const fullManage=()=>['owner','full'].includes(adminRole), canManage=()=>['owner
 const adminNote=(s,e=false)=>setNotice('adminStatus',s,e);
 const when=t=>new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(t*1000);
 function adminLink(label,href){const a=make('a',label,'mini');a.href=href;return a}
+const storeStatButtons=[...el('storeStats').querySelectorAll('[data-store-status]')];
+function renderStoreStats(s){
+ const counts={'':s.stores,live:s.published,suspended:s.suspended,draft:Math.max(0,s.stores-s.published-s.suspended)};
+ for(const b of storeStatButtons){const k=b.dataset.storeStatus;b.querySelector('strong').textContent=nf.format(counts[k]);b.setAttribute('aria-pressed',String(statusQuery===k));}
+ el('clearStoreFilter').hidden=!(statusQuery||storeQuery||el('storeSearch').value);
+}
+for(const b of storeStatButtons)b.onclick=()=>{statusQuery=b.dataset.storeStatus;storeQuery=el('storeSearch').value.trim();admin()};
+el('clearStoreFilter').onclick=()=>{statusQuery='';storeQuery='';el('storeSearch').value='';admin()};
+el('storeSearch').addEventListener('input',()=>{el('clearStoreFilter').hidden=!(statusQuery||el('storeSearch').value||storeQuery)});
 async function admin(after=''){
  const seq=++requestSeq;
  try{
@@ -216,27 +225,38 @@ async function admin(after=''){
    el('newStore').hidden=!canManage();el('storeSearch').placeholder=canManage()?'الاسم أو الرابط أو البريد':'الاسم أو الرابط';
    for(const b of el('adminTabs').querySelectorAll('button:not([data-admin-tab="stores"])'))b.hidden=b.dataset.adminTab==='trash'?!canManage():!fullManage();
    if(!after)el('adminRows').replaceChildren();
-   el('storeStats').textContent=nf.format(d.stats.stores)+' متجر · '+nf.format(d.stats.published)+' منشور · '+nf.format(d.stats.suspended)+' موقوف';
-   adminNote(d.shops.length?'':'ما فيه متاجر تطابق البحث.');
+   renderStoreStats(d.stats);adminNote('');
+   const result=el('storeResult');
+   result.textContent=d.shops.length?'عرض '+nf.format(el('adminRows').childElementCount+d.shops.length)+' متجر':after?'عرض جميع النتائج.':(storeQuery||statusQuery?'ما فيه متاجر تطابق البحث أو الحالة المحددة.':'ما فيه متاجر مضافة حتى الآن.');
    for(const x of d.shops){
-     const row=make('article',null,'adminrow'),controls=make('div',null,'controls');
-     row.append(make('strong',x.name||x.slug),make('p',x.slug+' · '+(x.managed?'تديره المنصة · ':x.owner?x.owner+' · ':'')+(x.suspended?'متجر موقوف':x.live?'منشور':'مسودة'),'quiet'));
-     if(x.live&&!x.suspended)controls.append(adminLink('افتح القائمة','/'+x.slug));
+     const row=make('article',null,'adminrow admin-store-card'),controls=make('div',null,'controls admin-store-actions'),head=make('div',null,'admin-card-head');
+     const name=make('h4',x.name||x.slug),state=x.suspended?'suspended':x.live?'live':'draft';
+     const badge=make('span',x.suspended?'موقوف':x.live?'منشور':'مسودة','admin-store-state state-'+state);
+     head.append(name,badge);
+     const meta=make('p',null,'admin-card-meta quiet'),slug=make('bdi',x.slug);
+     meta.append(slug);if(x.managed||x.owner)meta.append(make('span',x.managed?'تديره المنصة':x.owner));
+     row.append(head,meta);
      if(canManage()){
-       controls.append(adminLink('معاينة القائمة',managedMenuUrl(x.id,true)),adminLink('تعديل القائمة',managedMenuUrl(x.id)));
-       controls.append(btn('انقل للسلة',async()=>{if(!confirm('نقل متجر «'+(x.name||x.slug)+'» للسلة؟ سيختفي رابطه ويمكن استرجاعه.'))return;try{await api('trash',{action:'trash_store',id:x.id});await admin();adminNote('نُقل المتجر إلى السلة.')}catch(e){adminNote(e.message,true)}}));
-       controls.append(btn(x.suspended?'فعّل المتجر':'أوقف المتجر',async()=>{
+       const edit=adminLink('تعديل القائمة',managedMenuUrl(x.id));edit.className='mini admin-edit';
+       controls.append(edit,adminLink('معاينة القائمة',managedMenuUrl(x.id,true)));
+     }
+     if(x.live&&!x.suspended)controls.append(adminLink('افتح الرابط العام','/'+x.slug));
+     row.append(controls);
+     if(canManage()){
+       const more=make('details',null,'admin-more'),actions=make('div',null,'controls');
+       more.append(make('summary','إجراءات المتجر'));
+       actions.append(btn(x.suspended?'فعّل المتجر':'أوقف المتجر',async()=>{
           if(!confirm(x.suspended?'تفعيل المتجر ورابطه إذا كان منشورًا؟':'إيقاف المتجر وإخفاء الرابط؟'))return;
           try{await api('admin',{id:x.id,suspended:!x.suspended});await admin();adminNote(x.suspended?'تم تفعيل المتجر.':'تم إيقاف المتجر.')}catch(e){adminNote(e.message,true)}
-       }));
+       }),btn('انقل للسلة',async()=>{if(!confirm('نقل متجر «'+(x.name||x.slug)+'» للسلة؟ سيختفي رابطه ويمكن استرجاعه.'))return;try{await api('trash',{action:'trash_store',id:x.id});await admin();adminNote('نُقل المتجر إلى السلة.')}catch(e){adminNote(e.message,true)}},'mini admin-danger'));
+       more.append(actions);row.append(more);
      }
-     row.append(controls);el('adminRows').append(row);
+     el('adminRows').append(row);
    }
    el('nextPage').hidden=!d.next;el('nextPage').onclick=()=>admin(d.next);
  }catch(e){if(seq!==requestSeq)return;if(e.status===401){await showLogin(true);return}adminNote(e.message,true);el('adminSignIn').hidden=e.status!==403;if(e.status===403){el('adminTools').hidden=true;el('roleBadge').hidden=true;}}
 }
-el('storeFilter').onsubmit=e=>{e.preventDefault();storeQuery=el('storeSearch').value.trim();statusQuery=el('storeState').value;admin()};
-el('storeState').onchange=()=>{statusQuery=el('storeState').value;admin()};
+el('storeFilter').onsubmit=e=>{e.preventDefault();storeQuery=el('storeSearch').value.trim();admin()};
 async function staff(){try{
  const d=await api('admin/staff');platformOwnerEmail=d.owner;el('platformOwner').textContent=d.owner;el('staffRows').replaceChildren();
  if(!d.staff.length)el('staffRows').append(make('p','لم تُضف أعضاء إلى فريق الإدارة بعد.','quiet'));
