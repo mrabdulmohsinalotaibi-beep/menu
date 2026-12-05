@@ -7,8 +7,9 @@
 <section class="space" id="examples"><header class="intro"><span class="tag">معاينات توضيحية</span><h2>ثلاث هويات، وطريقة طلب واحدة</h2></header><div class="actions space"><button class="mini sample" data-template="meals">مطعم وجبات</button><button class="mini sample" data-template="cafe">كوفي</button><button class="mini sample" data-template="compact">قائمة سريعة</button></div><div class="publicwrap" id="exampleMenu"></div></section>
 </div>
 <div id="studio" class="page"><form class="panel centerform" id="authForm" hidden><h3>ابدأ إعداد قائمة الطعام ببريدك</h3><p id="sendHint" class="quiet">أرسل رمزًا من ٦ أرقام. ما تحتاج كلمة مرور.</p><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" maxlength="254" required><div id="verifyFields" class="formline" hidden><label for="code">رمز التحقق</label><input id="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div><div class="actions space"><button class="btn dark" id="authGo">أرسل الرمز</button><button class="mini" id="resend" type="button" hidden>أعد الإرسال</button><button class="mini" id="otherEmail" type="button" hidden>غيّر البريد</button></div><p class="msg err" role="status" id="loginNotice"></p></form>
-<section hidden id="editor"><div class="intro space"><span class="tag">لوحة مطعمك</span><h2>جهّز قائمة الطعام</h2><p>ابدأ باسم المطعم وأول صنف، ثم عاين وانشر متى ما جهزت.</p><div class="actions space"><button type="button" class="mini" id="logout">خروج</button><a hidden class="btn alt" href="/admin" id="adminLink">إدارة المنصة</a></div></div>
-<div class="layout"><div class="panel">
+<section hidden id="editor"><div class="intro space"><span class="tag">لوحة مطعمك</span><h2>جهّز قائمة الطعام</h2><p>ابدأ باسم المطعم وأول صنف، ثم عاين وانشر متى ما جهزت.</p><div class="actions space"><button type="button" class="mini" id="logout">خروج</button><button type="button" class="mini" id="openMyBin">سلة المحذوفات</button><button type="button" class="mini" id="trashOwnStore" hidden>انقل متجري للسلة</button><button type="button" class="mini" id="trashOwnAccount" hidden>انقل حسابي للسلة</button><a hidden class="btn alt" href="/admin" id="adminLink">إدارة المنصة</a></div></div>
+<section id="myBin" class="panel space" hidden><h3>سلة المحذوفات</h3><p class="quiet">يمكنك استرجاع متجرك وأصنافك المحذوفة من هنا.</p><p id="myBinStatus" role="status"></p><div id="myBinRows"></div><button class="mini" type="button" id="nextMyBin" hidden>عرض المزيد</button></section>
+<div class="layout" id="shopWorkspace"><div class="panel">
 <form id="shopFields"><div id="adminEditing" class="well" hidden><strong id="adminEditingLabel"></strong><div id="ownerField" hidden><label for="editingOwner">بريد صاحب المتجر</label><input id="editingOwner" type="email" dir="ltr" maxlength="254"></div><a href="/admin" class="mini">رجوع للوحة الإدارة</a></div><h3>بيانات المطعم</h3><label for="restaurant">اسم المطعم</label><input id="restaurant" maxlength="65" placeholder="مثال: مطعم الريف">
 <div class="fields"><div><label for="slug">عنوان الرابط بالإنجليزي</label><input id="slug" maxlength="45" dir="ltr" placeholder="alreef"></div><div><label for="wa">رقم واتساب</label><input id="wa" type="tel" dir="ltr" placeholder="05XXXXXXXX" maxlength="25"></div></div><div class="fields"><div><label for="summary">نبذة قصيرة</label><input id="summary" maxlength="130"></div><div><label for="hours">ساعات العمل</label><input id="hours" maxlength="100"></div></div>
 <h3>هوية قائمة الطعام</h3><label for="theme">شكل قائمة الطعام</label><select id="theme"><option value="meals">وجبات وصور كبيرة</option><option value="cafe">كوفي وبطاقات هادئة</option><option value="compact">قائمة سريعة</option></select><div class="fields"><div><label for="primary">لون الرأس</label><input id="primary" type="color"></div><div><label for="accent">لون الأزرار</label><input id="accent" type="color"></div></div><div class="fields"><div><label for="logo">شعار المطعم</label><input id="logo" type="file" accept="image/*"><button type="button" class="mini" id="removeLogo">إزالة الشعار</button></div><div><label for="cover">صورة الغلاف</label><input id="cover" type="file" accept="image/*"><button type="button" class="mini" id="removeCover">إزالة الغلاف</button></div></div><button type="button" class="mini" id="autoColors">اقترح لونين من الشعار</button>
@@ -19,7 +20,7 @@
 <div class="fields"><div><label for="category">القسم</label><input id="category" maxlength="30" placeholder="مثال: الوجبات" list="categories"><datalist id="categories"></datalist></div><div><label for="qty">الكمية المتاحة</label><input id="qty" type="number" min="0" max="999" step="1" inputmode="numeric" placeholder="اختياري"></div></div>
 <div class="formline"><label for="desc">وصف الصنف</label><input id="desc" maxlength="120"></div><div class="formline"><label for="dishPhoto">صورة الصنف</label><input id="dishPhoto" type="file" accept="image/*"><button type="button" class="mini" id="removeDish">إزالة صورة الصنف</button></div>
 <div class="actions space"><button class="btn dark" id="addItem">أضف الصنف</button><button type="button" class="mini" id="cancelEdit" hidden>ألغِ التعديل</button></div></form>
-<p class="tip">الكمية للتوضيح وتحديد الحد في السلة، ولا تُخصم عند فتح واتساب.</p><div id="itemList"></div>
+<p class="tip">الكمية للتوضيح وتحديد الحد في السلة، ولا تُخصم عند فتح واتساب.</p><div id="itemList"></div><div id="pendingRemoved"></div>
 <div class="actions space"><button type="button" class="mini" id="saveShop">احفظ كمسودة</button><button type="button" class="btn" id="publish">انشر قائمة الطعام</button><button type="button" class="mini" id="unpublish" hidden>أوقف النشر</button></div>
 <p class="msg" role="status" id="editorNotice"></p><div class="well result" id="share" hidden><p>رابط قائمة الطعام المنشورة</p><a id="publicLink"></a><div class="qrbox" id="qr"></div><button class="mini" type="button" id="copyLink">انسخ الرابط</button></div></div>
 <section aria-label="معاينة العميل"><span class="tag shape-label">معاينة العميل</span><div id="preview"></div></section></div>
@@ -33,6 +34,7 @@
       <button type="button" class="btn dark" data-admin-tab="stores" aria-pressed="true">المتاجر</button>
       <button type="button" class="mini" data-admin-tab="accounts" aria-pressed="false" hidden>الحسابات المسجّلة</button>
       <button type="button" class="mini" data-admin-tab="staff" aria-pressed="false" hidden>فريق الإدارة</button>
+      <button type="button" class="mini" data-admin-tab="trash" aria-pressed="false" hidden>سلة المحذوفات</button>
       <button type="button" class="mini" data-admin-tab="history" aria-pressed="false" hidden>سجل التغييرات</button>
     </div>
     <section data-admin-pane="stores">
@@ -46,16 +48,20 @@
       <div id="accountRows"></div><button class="mini" type="button" id="nextAccount" hidden>عرض المزيد</button>
     </section>
     <section data-admin-pane="staff" hidden>
-      <div class="well"><strong>مالك المنصة</strong><p id="platformOwner"></p><p class="quiet">إدارة صلاحيات الفريق متاحة للمالك فقط.</p></div>
+      <div class="well"><strong>مالك المنصة</strong><p id="platformOwner"></p><p class="quiet">الملكية ثابتة. المدير المفوّض لا يستطيع تغيير المالك أو حذف حسابه.</p></div>
       <form id="staffForm" class="space">
         <h3>أضف مديرًا أو عدّل صلاحياته</h3>
         <div class="fields"><div><label for="staffEmail">بريد عضو الفريق</label><input type="email" autocomplete="off" dir="ltr" id="staffEmail" maxlength="254" required></div>
-        <div><label for="staffRole">الصلاحية</label><select id="staffRole"><option value="operator">مدير متاجر</option><option value="reader">اطلاع فقط</option></select></div></div>
-        <p class="quiet">مدير المتاجر ينشئ المتاجر ويعدّلها وينشر قوائمها ويوقفها. صاحب صلاحية الاطلاع يرى حالة المتاجر دون تعديل أو الاطلاع على بريد أصحابها. إضافة الصلاحية لا ترسل دعوة تلقائية.</p>
+        <div><label for="staffRole">الصلاحية</label><select id="staffRole"><option value="full">مدير مفوّض بصلاحيات كاملة</option><option value="operator">مدير متاجر</option><option value="reader">اطلاع فقط</option></select></div></div>
+        <p class="quiet">المدير المفوّض يدير الحسابات والمتاجر والفريق وسلة المحذوفات، لكن لا يمكنه نقل الملكية أو تغيير صلاحيات المالك. مدير المتاجر يدير المتاجر وقوائمها فقط. صاحب صلاحية الاطلاع يرى حالة المتاجر دون تعديل أو الاطلاع على بريد أصحابها. إضافة الصلاحية لا ترسل دعوة تلقائية.</p>
         <button type="submit" class="btn dark">احفظ الصلاحية</button>
       </form>
       <div id="staffRows"></div>
     </section>
-    <section data-admin-pane="history" hidden><p class="quiet">تغييرات الفريق وعمليات الإدارة على المتاجر. لا يتضمن رموز الدخول.</p><div id="auditRows"></div><button class="mini" type="button" id="nextAudit" hidden>عرض المزيد</button></section>
+    <section data-admin-pane="trash" hidden>
+      <p class="quiet">المحذوفات تبقى قابلة للاسترجاع. المتجر أو الحساب يعود بحالته السابقة، والصنف يعود إلى المسودة حتى إعادة النشر.</p>
+      <label for="trashKind">نوع المحذوف</label><select id="trashKind"><option value="">الكل</option><option value="store">متجر</option><option value="account">حساب</option><option value="product">صنف</option><option value="staff">صلاحية مدير</option></select>
+      <div id="adminBinRows"></div><button class="mini" type="button" id="nextAdminBin" hidden>عرض المزيد</button>
+    </section><section data-admin-pane="history" hidden><p class="quiet">تغييرات الفريق وعمليات الإدارة على المتاجر. لا يتضمن رموز الدخول.</p><div id="auditRows"></div><button class="mini" type="button" id="nextAudit" hidden>عرض المزيد</button></section>
   </div>
 </section>

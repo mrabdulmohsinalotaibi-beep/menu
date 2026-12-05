@@ -7,3 +7,10 @@ CREATE TABLE IF NOT EXISTS platform_staff (email TEXT PRIMARY KEY, role TEXT NOT
 CREATE TABLE IF NOT EXISTS platform_events (id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, operation TEXT NOT NULL, target TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS verified_accounts (email TEXT PRIMARY KEY, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS platform_events_by_time ON platform_events(at);
+CREATE TABLE IF NOT EXISTS platform_full (email TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS recycle_bin (
+ id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('store','account','product','staff')), subject TEXT NOT NULL, owner_email TEXT NOT NULL,
+ shop_id TEXT, label TEXT NOT NULL, data TEXT, actor TEXT NOT NULL, at INTEGER NOT NULL, UNIQUE(kind,subject)
+);
+CREATE INDEX IF NOT EXISTS recycle_by_owner ON recycle_bin(owner_email,id);
+CREATE INDEX IF NOT EXISTS recycle_by_shop ON recycle_bin(shop_id,kind);
