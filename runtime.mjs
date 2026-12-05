@@ -8,6 +8,7 @@ const stmt=(e,s,...p)=>e.DB.prepare(s).bind(...p);
 const clean=(s,n)=>typeof s==='string'?s.trim().slice(0,n):'';
 const keyRE=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const fixed=new Set(['api','studio','admin','cdn-cgi','login','assets','robots','favicon','support','www']);
+const ownerAddress=e=>clean(e.OWNER_EMAIL||e.MANAGER_EMAIL,254).toLowerCase();
 const ready=e=>Boolean(e.OTP_SECRET&&e.MAIL_FROM&&(e.EMAIL||e.RESEND_API_KEY));
 const numberRE=/^9665\d{8}$/;
 function phone(s){s=clean(s,30).replace(/[\s()+-]/g,'');return s.replace(/^00966/,'966').replace(/^05/,'9665')}
@@ -60,34 +61,112 @@ async function api(r,e,ctx,u){const p=u.pathname,now=Math.floor(Date.now()/1000)
     const h=await sign(e.OTP_SECRET,'otp:'+eh+':'+code);
     const claimed=await stmt(e,'DELETE FROM otp WHERE email=? AND expires>? AND tries<5 AND digest=? RETURNING email',eh,now,h).first();
     if(!claimed){await stmt(e,'UPDATE otp SET tries=tries+1 WHERE email=? AND expires>? AND tries<5',eh,now).run();fail('الرمز غير صحيح أو منتهي. راجع الرسالة أو اطلب رمزًا جديدًا.',401);}
-    const token=random(32);await stmt(e,'INSERT INTO sessions(token,email,expires) VALUES(?,?,?)',await digest(token),to,now+1209600).run();return J({email:to},200,{'set-cookie':cookie(token,1209600)});
+    const token=random(32);await e.DB.batch([
+      stmt(e,'INSERT INTO sessions(token,email,expires) VALUES(?,?,?)',await digest(token),to,now+1209600),
+      stmt(e,'INSERT INTO verified_accounts(email,first_seen,last_seen) VALUES(?,?,?) ON CONFLICT(email) DO UPDATE SET last_seen=excluded.last_seen',to,now,now)
+    ]);return J({email:to},200,{'set-cookie':cookie(token,1209600)});
   }
  }
  const s=await session(r,e,now);if(!s)fail('سجّل الدخول بالبريد أولًا.',401);
- const admin=s.email===e.MANAGER_EMAIL;
+ const owner=ownerAddress(e),role=s.email===owner?'owner':(await stmt(e,'SELECT role FROM platform_staff WHERE email=?',s.email).first())?.role||'merchant';
+ const admin=['owner','operator','reader'].includes(role),write=role==='owner'||role==='operator';
  if(p==='/api/auth/logout'&&r.method==='POST'){await stmt(e,'DELETE FROM sessions WHERE token=?',s.hash).run();return J({ok:true},200,{'set-cookie':cookie('',0)})}
- if(p==='/api/me'&&r.method==='GET'){const x=await stmt(e,'SELECT draft,live IS NOT NULL AS live,suspended FROM shops WHERE owner=?',s.email).first();return J({email:s.email,admin,menu:x?JSON.parse(x.draft):null,live:!!x?.live,suspended:!!x?.suspended})}
- if(p==='/api/shop'&&r.method==='POST'){
-   const b=await data(r),m=sanitize(b.menu??{}), mode=b.action;
+ if(p==='/api/me'&&r.method==='GET'){const x=await stmt(e,'SELECT draft,live IS NOT NULL AS live,suspended FROM shops WHERE owner=?',s.email).first();return J({email:s.email,admin,role,menu:x?JSON.parse(x.draft):null,live:!!x?.live,suspended:!!x?.suspended})}
+ if(p==='/api/shop'&&r.method==='POST')return J(await saveShop(e,s.email,await data(r),now));
+ if(p==='/api/admin'&&admin&&r.method==='GET'){
+   const q=clean(u.searchParams.get('q'),80).toLowerCase(),after=clean(u.searchParams.get('after'),55),status=clean(u.searchParams.get('status'),15);
+   const x=await stmt(e,`SELECT id,slug,${write?'owner':'NULL AS owner'},json_extract(draft,'$.name') AS name,live IS NOT NULL AS live,suspended,updated
+      FROM shops WHERE slug>? AND (?='' OR instr(lower(slug),?)>0 OR instr(lower(json_extract(draft,'$.name')),?)>0 OR (?=1 AND instr(lower(owner),?)>0))
+      AND (?='' OR (?='suspended' AND suspended=1) OR (?='live' AND suspended=0 AND live IS NOT NULL) OR (?='draft' AND suspended=0 AND live IS NULL))
+      ORDER BY slug LIMIT 51`,after,q,q,q,write?1:0,q,status,status,status,status).all();
+   const counts=await stmt(e,'SELECT count(*) AS stores, count(CASE WHEN suspended=0 AND live IS NOT NULL THEN 1 END) AS published, count(CASE WHEN suspended=1 THEN 1 END) AS suspended FROM shops').first();
+   return J({role,stats:counts,shops:x.results.slice(0,50),next:x.results.length>50?x.results[49].slug:null});
+ }
+ if(p==='/api/admin'&&write&&r.method==='POST'){
+   const b=await data(r,2048),target=clean(b.id,50);if(!keyRE.test(target)||typeof b.suspended!=='boolean')fail('حالة المتجر غير صالحة.');
+   const flag=b.suspended?1:0;const [x]=await e.DB.batch([
+      stmt(e,'UPDATE shops SET suspended=?,updated=? WHERE id=?',flag,now,target),
+      stmt(e,'INSERT INTO audit(shop_id,suspended,at) SELECT id,?,? FROM shops WHERE id=?',flag,now,target),
+      stmt(e,'INSERT INTO platform_events(actor,operation,target,at) SELECT ?,?,slug,? FROM shops WHERE id=?',s.email,flag?'store_suspend':'store_resume',now,target)]);
+   if(!x.meta.changes)fail('المتجر غير موجود.',404);return J({ok:true});
+ }
+ if(p==='/api/admin/shop'&&write){
+   if(r.method==='GET'){
+     const id=clean(u.searchParams.get('id'),50);if(!keyRE.test(id))fail('المتجر غير موجود.',404);
+     const x=await stmt(e,'SELECT id,owner,draft,live IS NOT NULL AS live,suspended FROM shops WHERE id=?',id).first();
+     if(!x)fail('المتجر غير موجود.',404);
+     return J({id:x.id,owner:x.owner,menu:JSON.parse(x.draft),live:!!x.live,suspended:!!x.suspended});
+   }
+   if(r.method==='POST'){
+     const b=await data(r),id=clean(b.id,50);
+     if(id){
+       if(!keyRE.test(id))fail('المتجر غير موجود.',404);
+       const x=await stmt(e,'SELECT owner FROM shops WHERE id=?',id).first();if(!x)fail('المتجر غير موجود.',404);
+       return J(await saveShop(e,x.owner,b,now,s.email,id));
+     }
+     const target=emailOf(b.owner);
+     if(b.action!=='save')fail('احفظ المتجر الجديد كمسودة أولًا.');
+     if(await stmt(e,'SELECT id FROM shops WHERE owner=?',target).first())fail('لصاحب البريد متجر بالفعل.',409);
+     return J(await saveShop(e,target,b,now,s.email,'',true),201);
+   }
+ }
+ if(p==='/api/admin/staff'&&role==='owner'){
+   if(r.method==='GET'){
+      const x=await stmt(e,'SELECT email,role,updated FROM platform_staff ORDER BY email LIMIT 101').all();
+      return J({owner,staff:x.results});
+   }
+   if(r.method==='POST'){
+      const b=await data(r,2048),target=emailOf(b.email);
+      if(target===owner)fail('صلاحيات مالك المنصة ثابتة ولا تتغيّر من هذه اللوحة.');
+      if(!['operator','reader','remove'].includes(b.role))fail('اختر صلاحية صحيحة.');
+      const existing=await stmt(e,'SELECT role FROM platform_staff WHERE email=?',target).first();
+      if(b.role==='remove'&&!existing)fail('هذا البريد ليس ضمن فريق الإدارة.',404);
+      if(b.role!=='remove'&&!existing&&(await stmt(e,'SELECT count(*) AS n FROM platform_staff').first()).n>=100)fail('بلغت الحد الأقصى لأعضاء فريق الإدارة.',409);
+      const command=b.role==='remove'?stmt(e,'DELETE FROM platform_staff WHERE email=?',target):
+        stmt(e,'INSERT INTO platform_staff(email,role,added_by,updated) VALUES(?,?,?,?) ON CONFLICT(email) DO UPDATE SET role=excluded.role,added_by=excluded.added_by,updated=excluded.updated',target,b.role,s.email,now);
+      await e.DB.batch([command,stmt(e,'INSERT INTO platform_events(actor,operation,target,at) VALUES(?,?,?,?)',s.email,'staff_'+b.role,target,now)]);
+      return J({ok:true});
+   }
+ }
+ if(p==='/api/admin/audit'&&role==='owner'&&r.method==='GET'){
+   const cursor=Number(u.searchParams.get('before')||Number.MAX_SAFE_INTEGER);
+   if(!Number.isSafeInteger(cursor)||cursor<1)fail('الصفحة غير صالحة.');
+   const x=await stmt(e,'SELECT id,actor,operation,target,at FROM platform_events WHERE id<? ORDER BY id DESC LIMIT 51',cursor).all();
+   return J({events:x.results.slice(0,50),next:x.results.length>50?x.results[49].id:null});
+ }
+ if(p==='/api/admin/accounts'&&role==='owner'&&r.method==='GET'){
+   const q=clean(u.searchParams.get('q'),100).toLowerCase(),after=clean(u.searchParams.get('after'),254);
+   const x=await stmt(e,`SELECT a.email,a.first_seen,a.last_seen,s.slug
+      FROM verified_accounts a LEFT JOIN shops s ON s.owner=a.email
+      WHERE a.email>? AND (?='' OR instr(a.email,?)>0) ORDER BY a.email LIMIT 51`,after,q,q).all();
+   return J({accounts:x.results.slice(0,50),next:x.results.length>50?x.results[49].email:null});
+ }
+ fail('غير مسموح.',403);
+}
+async function saveShop(e, account, b, now, actor='', expectedId='', createOnly=false){
+   const m=sanitize(b.menu??{}),mode=b.action;
    if(!['save','publish','unpublish'].includes(mode))fail('الأمر غير معروف.');
    if(mode==='publish'&&(!m.wa||!m.items.some(i=>!i.hidden)))fail('قبل النشر، أضف رقم واتساب وصنفًا واحدًا ظاهرًا.');
-   const current=await stmt(e,'SELECT id,slug,live,suspended FROM shops WHERE owner=?',s.email).first();
-   if(current?.suspended)fail('المتجر موقوف. تواصل مع إدارة المنصة.',403);
+   const current=await stmt(e,'SELECT id,slug,live IS NOT NULL AS live,suspended FROM shops WHERE owner=?',account).first();
+   if(expectedId&&current?.id!==expectedId)fail('المتجر غير موجود.',404);
+   if(createOnly&&current)fail('لصاحب البريد متجر بالفعل.',409);
+   if(current?.suspended&&!actor)fail('المتجر موقوف. تواصل مع إدارة المنصة.',403);
    if(current?.live&&current.slug!==m.slug)fail('ألغِ النشر أولًا إذا تحتاج تغيير رابط قائمة الطعام.');
    const used=await stmt(e,'SELECT id FROM shops WHERE slug=?',m.slug).first();
    if(used?.id&&used.id!==current?.id)fail('هذا الرابط مستخدم. اختر اسم رابط آخر.',409);
    const serialized=JSON.stringify(m);if(enc.encode(serialized).length>1000000)fail('الصور كبيرة. خفّف حجم بعض الصور.');
-   try{await stmt(e,'INSERT INTO shops(id,owner,slug,draft,live,updated) VALUES(?,?,?,?,?,?) ON CONFLICT(owner) DO UPDATE SET slug=excluded.slug,draft=excluded.draft,live=CASE WHEN ?=1 THEN excluded.live WHEN ?=1 THEN NULL ELSE shops.live END,updated=excluded.updated WHERE shops.suspended=0',current?.id||crypto.randomUUID(),s.email,m.slug,serialized,mode==='publish'?serialized:null,now,mode==='publish'?1:0,mode==='unpublish'?1:0).run()}
-   catch(err){if(String(err).includes('UNIQUE'))fail('هذا الرابط مستخدم. اختر اسم رابط آخر.',409);throw err;}
-   const state=await stmt(e,'SELECT live IS NOT NULL AS live,suspended FROM shops WHERE owner=?',s.email).first();
-   if(state?.suspended)fail('المتجر موقوف. تواصل مع إدارة المنصة.',403);
-   return J({menu:m,live:!!state?.live});
- }
- if(p==='/api/admin'&&admin&&r.method==='GET'){const after=clean(u.searchParams.get('after'),55);const x=await stmt(e,'SELECT id,slug,owner,live IS NOT NULL AS live,suspended FROM shops WHERE slug>? ORDER BY slug LIMIT 51',after).all();return J({shops:x.results.slice(0,50),next:x.results.length>50?x.results[49].slug:null})}
- if(p==='/api/admin'&&admin&&r.method==='POST'){const b=await data(r,2048), target=clean(b.id,50);if(!keyRE.test(target)||typeof b.suspended!=='boolean')fail('حالة المتجر غير صالحة.');
-   const s=b.suspended?1:0;const [x]=await e.DB.batch([stmt(e,'UPDATE shops SET suspended=? WHERE id=?',s,target),stmt(e,'INSERT INTO audit(shop_id,suspended,at) SELECT id,?,? FROM shops WHERE id=?',s,now,target)]);
-   if(!x.meta.changes)fail('المتجر غير موجود.',404);return J({ok:true})}
- fail('غير مسموح.',403);
+   const id=current?.id||crypto.randomUUID();
+   try{
+     const insert='INSERT INTO shops(id,owner,slug,draft,live,updated) VALUES(?,?,?,?,?,?)',args=[id,account,m.slug,serialized,mode==='publish'?serialized:null,now];
+     const command=createOnly?stmt(e,insert,...args):stmt(e,insert+' ON CONFLICT(owner) DO UPDATE SET slug=excluded.slug,draft=excluded.draft,live=CASE WHEN ?=1 THEN excluded.live WHEN ?=1 THEN NULL ELSE shops.live END,updated=excluded.updated WHERE shops.id=? AND (shops.suspended=0 OR ?=1)',...args,mode==='publish'?1:0,mode==='unpublish'?1:0,id,actor?1:0);
+     const jobs=[command];
+     if(actor)jobs.push(stmt(e,'INSERT INTO platform_events(actor,operation,target,at) SELECT ?,?,?,? WHERE changes()>0',actor,createOnly?'store_create':'store_'+mode,m.slug,now));
+     const [result]=await e.DB.batch(jobs);
+     if(!result.meta.changes&&!actor)fail('المتجر موقوف. تواصل مع إدارة المنصة.',403);
+     if(!result.meta.changes)fail('تغيّر المتجر. أعد فتحه ثم احفظ.',409);
+   }catch(err){if(String(err).includes('UNIQUE'))fail('الرابط أو حساب المتجر مستخدم بالفعل.',409);throw err;}
+   const state=await stmt(e,'SELECT live IS NOT NULL AS live,suspended FROM shops WHERE owner=?',account).first();
+   return {id,menu:m,live:!!state?.live,suspended:!!state?.suspended};
 }
 export default {async fetch(r,e,ctx){const u=new URL(r.url);
  try{if(!e.DB&&e.STORE)e={...e,DB:bindStorage(e)};if(u.pathname.startsWith('/api/')){if(!['GET','POST'].includes(r.method))fail('الطريقة غير متاحة.',405);return await api(r,e,ctx,u)}

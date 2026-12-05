@@ -9,7 +9,7 @@
 <div id="studio" class="page"><form class="panel centerform" id="authForm" hidden><h3>ابدأ إعداد قائمة الطعام ببريدك</h3><p id="sendHint" class="quiet">أرسل رمزًا من ٦ أرقام. ما تحتاج كلمة مرور.</p><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" maxlength="254" required><div id="verifyFields" class="formline" hidden><label for="code">رمز التحقق</label><input id="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div><div class="actions space"><button class="btn dark" id="authGo">أرسل الرمز</button><button class="mini" id="resend" type="button" hidden>أعد الإرسال</button><button class="mini" id="otherEmail" type="button" hidden>غيّر البريد</button></div><p class="msg err" role="status" id="loginNotice"></p></form>
 <section hidden id="editor"><div class="intro space"><span class="tag">لوحة مطعمك</span><h2>جهّز قائمة الطعام</h2><p>ابدأ باسم المطعم وأول صنف، ثم عاين وانشر متى ما جهزت.</p><div class="actions space"><button type="button" class="mini" id="logout">خروج</button><a hidden class="btn alt" href="/admin" id="adminLink">إدارة المنصة</a></div></div>
 <div class="layout"><div class="panel">
-<form id="shopFields"><h3>بيانات المطعم</h3><label for="restaurant">اسم المطعم</label><input id="restaurant" maxlength="65" placeholder="مثال: مطعم الريف">
+<form id="shopFields"><div id="adminEditing" class="well" hidden><strong id="adminEditingLabel"></strong><div id="ownerField" hidden><label for="editingOwner">بريد صاحب المتجر</label><input id="editingOwner" type="email" dir="ltr" maxlength="254"></div><a href="/admin" class="mini">رجوع للوحة الإدارة</a></div><h3>بيانات المطعم</h3><label for="restaurant">اسم المطعم</label><input id="restaurant" maxlength="65" placeholder="مثال: مطعم الريف">
 <div class="fields"><div><label for="slug">عنوان الرابط بالإنجليزي</label><input id="slug" maxlength="45" dir="ltr" placeholder="alreef"></div><div><label for="wa">رقم واتساب</label><input id="wa" type="tel" dir="ltr" placeholder="05XXXXXXXX" maxlength="25"></div></div><div class="fields"><div><label for="summary">نبذة قصيرة</label><input id="summary" maxlength="130"></div><div><label for="hours">ساعات العمل</label><input id="hours" maxlength="100"></div></div>
 <h3>هوية قائمة الطعام</h3><label for="theme">شكل قائمة الطعام</label><select id="theme"><option value="meals">وجبات وصور كبيرة</option><option value="cafe">كوفي وبطاقات هادئة</option><option value="compact">قائمة سريعة</option></select><div class="fields"><div><label for="primary">لون الرأس</label><input id="primary" type="color"></div><div><label for="accent">لون الأزرار</label><input id="accent" type="color"></div></div><div class="fields"><div><label for="logo">شعار المطعم</label><input id="logo" type="file" accept="image/*"><button type="button" class="mini" id="removeLogo">إزالة الشعار</button></div><div><label for="cover">صورة الغلاف</label><input id="cover" type="file" accept="image/*"><button type="button" class="mini" id="removeCover">إزالة الغلاف</button></div></div><button type="button" class="mini" id="autoColors">اقترح لونين من الشعار</button>
 </form>
@@ -25,4 +25,37 @@
 <section aria-label="معاينة العميل"><span class="tag shape-label">معاينة العميل</span><div id="preview"></div></section></div>
 </section></div>
 <section id="publicPage" class="page"><div class="publicwrap" id="publishedMenu"></div></section>
-<section id="adminPage" class="page panel"><h2>إدارة متاجر منيو الذات</h2><p id="adminStatus" role="status"></p><div id="adminRows"></div><button class="mini" hidden id="nextPage">عرض المزيد</button></section>
+<section id="adminPage" class="page panel">
+  <div class="panel-head"><h2>إدارة متاجر منيو الذات</h2><p id="roleBadge" class="tag" hidden></p></div>
+  <p id="adminStatus" role="status"></p><a class="mini" id="adminSignIn" href="/studio" hidden>سجّل الدخول</a>
+  <div id="adminTools" hidden>
+    <div class="controls space" id="adminTabs" role="group" aria-label="أقسام الإدارة">
+      <button type="button" class="btn dark" data-admin-tab="stores" aria-pressed="true">المتاجر</button>
+      <button type="button" class="mini" data-admin-tab="accounts" aria-pressed="false" hidden>الحسابات المسجّلة</button>
+      <button type="button" class="mini" data-admin-tab="staff" aria-pressed="false" hidden>فريق الإدارة</button>
+      <button type="button" class="mini" data-admin-tab="history" aria-pressed="false" hidden>سجل التغييرات</button>
+    </div>
+    <section data-admin-pane="stores">
+      <p class="well" id="storeStats"></p>
+      <form id="storeFilter" class="fields"><div><label for="storeSearch">ابحث عن متجر</label><input id="storeSearch" maxlength="80" placeholder="الاسم أو الرابط"></div><div><label for="storeState">حالة المتجر</label><select id="storeState"><option value="">الكل</option><option value="live">منشور</option><option value="draft">مسودة</option><option value="suspended">موقوف</option></select></div><button class="mini" type="submit">ابحث</button><a class="mini" href="/studio?manage=new" id="newStore" hidden>أنشئ متجرًا</a></form>
+      <div id="adminRows"></div><button type="button" class="mini" hidden id="nextPage">عرض المزيد</button>
+    </section>
+    <section data-admin-pane="accounts" hidden>
+      <p class="quiet">تظهر الحسابات هنا بعد تسجيل أول دخول ناجح بالبريد.</p>
+      <form id="accountSearch" class="controls"><label for="accountEmailSearch">ابحث بالبريد</label><input id="accountEmailSearch" type="search" maxlength="100"><button type="submit" class="mini">ابحث</button></form>
+      <div id="accountRows"></div><button class="mini" type="button" id="nextAccount" hidden>عرض المزيد</button>
+    </section>
+    <section data-admin-pane="staff" hidden>
+      <div class="well"><strong>مالك المنصة</strong><p id="platformOwner"></p><p class="quiet">إدارة صلاحيات الفريق متاحة للمالك فقط.</p></div>
+      <form id="staffForm" class="space">
+        <h3>أضف مديرًا أو عدّل صلاحياته</h3>
+        <div class="fields"><div><label for="staffEmail">بريد عضو الفريق</label><input type="email" autocomplete="off" dir="ltr" id="staffEmail" maxlength="254" required></div>
+        <div><label for="staffRole">الصلاحية</label><select id="staffRole"><option value="operator">مدير متاجر</option><option value="reader">اطلاع فقط</option></select></div></div>
+        <p class="quiet">مدير المتاجر ينشئ المتاجر ويعدّلها وينشر قوائمها ويوقفها. صاحب صلاحية الاطلاع يرى حالة المتاجر دون تعديل أو الاطلاع على بريد أصحابها. إضافة الصلاحية لا ترسل دعوة تلقائية.</p>
+        <button type="submit" class="btn dark">احفظ الصلاحية</button>
+      </form>
+      <div id="staffRows"></div>
+    </section>
+    <section data-admin-pane="history" hidden><p class="quiet">تغييرات الفريق وعمليات الإدارة على المتاجر. لا يتضمن رموز الدخول.</p><div id="auditRows"></div><button class="mini" type="button" id="nextAudit" hidden>عرض المزيد</button></section>
+  </div>
+</section>
