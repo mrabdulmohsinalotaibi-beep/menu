@@ -5,7 +5,7 @@
 يتطلب Node.js 24. شغّل `node build.mjs && node test.mjs`. يعيد البناء إنتاج `worker.mjs`. الاختبارات تستخدم SQLite في الذاكرة ومرسلًا وهميًا، دون أي إرسال فعلي.
 
 ## نشر Cloudflare
-Cloudflare Worker باسم `athat-menu`. الملف `worker.mjs` هو وحدة ES. اربط Durable Object باسم `STORE` وفئة `MenuStore` بخزن SQLite مستقل (migration `v1`). لا يُستخدم أي مخزن من مستندات الذات. يختار الإصدار الأول متجرًا واحدًا لكل بريد و18 صنفًا لكل متجر. إعدادات التشغيل محفوظة في لوحة Cloudflare:
+Cloudflare Worker باسم `athat-menu`. الملف `entry.mjs` هو نقطة الدخول؛ حمّل معه `worker.mjs` وملفات الهوية كوحدات ثنائية. اربط Durable Object باسم `STORE` وفئة `MenuStore` بخزن SQLite مستقل (migration `v1`). لا يُستخدم أي مخزن من مستندات الذات. يختار الإصدار الأول متجرًا واحدًا لكل بريد و18 صنفًا لكل متجر. إعدادات التشغيل محفوظة في لوحة Cloudflare:
 - `OTP_SECRET`: قيمة عشوائية خاصة قوية، Secret.
 - `MANAGER_EMAIL`: بريد مدير المنصة المصرّح.
 - `MAIL_FROM`: عنوان إرسال من نطاق مُتحقق منه.
@@ -16,4 +16,4 @@ Cloudflare Worker باسم `athat-menu`. الملف `worker.mjs` هو وحدة E
 ملف `qrcode.js`: QR Code Generator، النسخة 1.4.4، Kazuhiko Arase، MIT (ملف QR-LICENSE).
 
 ## ملفات الهوية
-اربط `BRAND_LOGO` من ملف `brand/menu.png` و`BRAND_FONT` من `brand/cairo.woff2` كـ Data bindings. الشعار المرفق يُخدم بملفه الأصلي. خط Cairo محلي، وترخيصه في `brand/OFL.txt`. تبقى ألوان المطاعم التي يضبطها أصحابها مستقلة عن هوية المنصة.
+يستورد `entry.mjs` ملفي `brand/menu.png` و`brand/cairo.woff2` كوحدات `application/octet-stream` عند النشر. الشعار المرفق يُخدم بملفه الأصلي. خط Cairo محلي، وترخيصه في `brand/OFL.txt`. تبقى ألوان المطاعم التي يضبطها أصحابها مستقلة عن هوية المنصة.
