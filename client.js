@@ -508,6 +508,14 @@ async function refreshSaddah(apply=false){
    if(job.status==='draft'&&/^managed-saddah-[a-f0-9]{30}$/.test(job.storeId)){
     const a=make('a','افتح المسودة','mini');a.href=managedMenuUrl(job.storeId);row.append(a);
    }
+   if(job.status==='draft'||job.status==='needs_info'){
+    const retry=make('button','جهّز من جديد','mini');retry.type='button';
+    retry.onclick=()=>{
+     el('saddahSource').value=job.source;el('saddahMenuSource').value=job.menuSource||'';
+     el('saddahBriefForm').requestSubmit(el('saddahRetry'));
+    };
+    row.append(retry);
+   }
    target.append(row);
   }
  }catch(e){setNotice('saddahBriefStatus',e.message,true);}
@@ -516,16 +524,18 @@ el('saddahShortcut').addEventListener('toggle',()=>{if(el('saddahShortcut').open
 el('saddahRefresh').onclick=()=>refreshSaddah(true);
 el('saddahBriefForm').onsubmit=async e=>{
  e.preventDefault();if(adminRole!=='owner')return;
- const source=el('saddahSource'),menu=el('saddahMenuSource'),button=e.submitter||el('saddahBriefForm').querySelector('button');
+ const source=el('saddahSource'),menu=el('saddahMenuSource'),retry=e.submitter===el('saddahRetry');
+ const buttons=[...el('saddahBriefForm').querySelectorAll('button')];
+ if(buttons.some(b=>b.disabled))return;
  if(!source.checkValidity()||(menu.value&&!menu.checkValidity()))return setNotice('saddahBriefStatus','راجع رابط المتجر أو القائمة.',true);
- button.disabled=true;setNotice('saddahBriefStatus','جاري تسجيل الطلب…');
+ buttons.forEach(b=>b.disabled=true);setNotice('saddahBriefStatus','جاري تسجيل الطلب…');
  try{
-  const d=await api('admin/saddah',{source:source.value.trim(),menuSource:menu.value.trim()});
-  setNotice('saddahBriefStatus',d.reused?'الطلب موجود مسبقًا. راجع حالته أدناه.':'وصل طلبك لسدّاح. تقدر تطلع من الصفحة وترجع تتابع حالته.');
+  const d=await api('admin/saddah',{source:source.value.trim(),menuSource:menu.value.trim(),...(retry?{action:'retry'}:{})});
+  setNotice('saddahBriefStatus',d.reused?(d.job?.status==='pending'?'نفس الطلب قيد التجهيز الآن.':'الطلب موجود مسبقًا. اضغط «جهّز من جديد» إذا تبي مسودة منفصلة.'):(retry?'تم تسجيل طلب جديد. النسخة القديمة ما تغيّرت.':'وصل طلبك لسدّاح. تقدر تطلع من الصفحة وترجع تتابع حالته.'));
   if(!d.reused)el('saddahBriefForm').reset();
   await refreshSaddah();
  }catch(e){setNotice('saddahBriefStatus',e.message,true);}
- finally{button.disabled=false;}
+ finally{buttons.forEach(b=>b.disabled=false);}
 };
 
 const fullManage=()=>['owner','full'].includes(adminRole), canManage=()=>['owner','full','operator'].includes(adminRole);

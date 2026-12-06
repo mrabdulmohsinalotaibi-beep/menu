@@ -35,6 +35,7 @@ assert.match(pickupSample,/\*الإجمالي: 79\*/);
 assert.doesNotMatch(pickupSample,/توصيل/);
 assert.match(html,/<details id="saddahShortcut"[^>]* hidden>/);
 assert.match(html,/<input id="saddahSource" type="url"/);
+assert.match(html,/<button id="saddahRetry"[^>]*type="submit"[^>]*>جهّز من جديد<\/button>/);
 const saddahLink=runInNewContext(readFileSync('saddah.mjs','utf8')+';saddahSource',{URL});
 assert.equal(saddahLink('https://maps.app.goo.gl/synthetic-menu'),'https://maps.app.goo.gl/synthetic-menu');
 for(const invalid of ['','متجر','javascript:alert(1)','http://maps.test/source','https://person:token@maps.com/source','https://127.0.0.1/path'])assert.equal(saddahLink(invalid),'');
@@ -358,6 +359,28 @@ const [, {job:missing}]=await req(intake,{source:'https://example.com/missing'},
 await env.SADDAH_QUEUE.put('result:'+missing.id,JSON.stringify({status:'needs_info',report:'نحتاج قائمة الفرع.'}));
 worker.scheduled({},env,{waitUntil(p){runs.push(p)}});await Promise.all(runs);
 assert.equal((await req(intake,undefined,ca))[1].jobs.find(x=>x.id===missing.id).status,'needs_info');
+// A deleted draft stays restorable, while its exact source starts a clean draft.
+assert.equal((await req('/api/trash',{action:'trash_store',id:completed.storeId},ca))[0],200);
+assert.equal((await req(intake,{source},ca))[1].reused,true);
+assert.equal((await req(intake,{action:'retry',source},cf))[0],403);
+const [retryCode,{job:retried}]=await req(intake,{action:'retry',source},ca);
+assert.equal(retryCode,201);assert.equal(retried.source,source);
+assert.notEqual(retried.id,job.id);assert.match(retried.id,/^[a-f0-9]{30}$/);
+const pendingAgain=(await req(intake,{action:'retry',source},ca))[1];
+assert.equal(pendingAgain.reused,true);assert.equal(pendingAgain.job.id,retried.id);
+assert.equal((await req(intake,{action:'retry',source:'https://example.com/other'},ca))[0],409);
+await env.SADDAH_QUEUE.put('result:'+retried.id,JSON.stringify({status:'prepared',menu:{name:'النسخة الجديدة',items:[{id:'coffee',name:'قهوة',price:1000}]}}));
+const fresh=(await req(intake,{action:'refresh'},ca))[1].jobs[0];
+assert.equal(fresh.status,'draft');assert.notEqual(fresh.storeId,completed.storeId);
+const newDraft=(await req('/api/admin/shop?id='+fresh.storeId,undefined,ca))[1];
+assert.equal(newDraft.live,false);assert.equal(newDraft.menu.items[0].id,'coffee');
+assert.equal((await req('/api/menu/'+newDraft.menu.slug))[0],404);
+const oldBin=sqlite.prepare("SELECT id FROM recycle_bin WHERE kind='store' AND shop_id=?").get(completed.storeId);
+assert.ok(oldBin);
+assert.equal((await req('/api/trash',{action:'restore',id:oldBin.id},ca))[0],200);
+const oldDraft=(await req('/api/admin/shop?id='+completed.storeId,undefined,ca))[1];
+assert.deepEqual(oldDraft.menu,intakeDraft.menu);
+console.log('PASS: retry exact archived source with a new private draft; preserve old draft, recycle entry, and owner-only authorization.');
 console.log('PASS: owner-only Saddah inbox, deduplication, scheduled private-only draft materialization, and missing-info state.');
 
 const responseIntake='/api/shop/pickup-replies',orderShop=managedAdminRow.id;
