@@ -25,10 +25,17 @@ async function saddahInbox(r,e,role,now){
  if(b.action==='refresh'){await saddahApply(e);const current=await currentSaddahJob(kv);return J({jobs:current?[current]:[]});}
  const source=saddahSource(b.source),menuSource=b.menuSource?saddahSource(b.menuSource):'';
  if(!source||(b.menuSource&&!menuSource))fail('أدخل رابطًا عامًا صحيحًا يبدأ بـ https://.');
- const id=(await digest(source+'\n'+menuSource)).slice(0,30);
- const key='job:'+id,existing=await kv.get(key,'json');
- if(existing)return J({job:existing,reused:true});
+ const retry=b.action==='retry',sameActive=active?.source===source&&active.menuSource===menuSource;
+ if(sameActive&&(!retry||active.status==='pending'))return J({job:active,reused:true});
+ const originalId=(await digest(source+'\n'+menuSource)).slice(0,30);
+ if(!retry){
+  const existing=await kv.get('job:'+originalId,'json');
+  if(existing)return J({job:existing,reused:true});
+ }
  if(active?.status==='pending')fail('عندك طلب قيد التجهيز. انتظر نتيجته قبل إرسال طلب آخر.',409);
+ // A fresh request must never write to the previous draft or its recycle-bin entry.
+ const id=retry?crypto.randomUUID().replaceAll('-','').slice(0,30):originalId;
+ const key='job:'+id;
  const lock=await stmt(e,`INSERT INTO saddah_intake_lock(slot,job,at) VALUES(1,?,?)
   ON CONFLICT(slot) DO UPDATE SET job=excluded.job,at=excluded.at WHERE saddah_intake_lock.at<?`,id,now,now-saddahRetention*1000).run();
  if(!lock.meta.changes)fail('فيه طلب قيد التجهيز. حدّث الحالة وحاول بعد ما ينتهي.',409);
